@@ -1,6 +1,12 @@
 import { z } from 'zod';
 
 import type { SecretValue } from './env.js';
+import {
+  EXACT_ORIGIN_ISSUE_MESSAGES,
+  exactOriginIssue,
+  HTTP_URL_ISSUE_MESSAGES,
+  httpUrlIssue,
+} from './url.js';
 
 export const APP_ENVIRONMENTS = ['development', 'test', 'production'] as const;
 export const LOG_LEVELS = ['trace', 'debug', 'info', 'warn', 'error'] as const;
@@ -29,7 +35,16 @@ export const configSchema = z
       .object({
         name: z.string().min(1).default('SkeletonStructure'),
         env: z.enum(APP_ENVIRONMENTS).default('development'),
-        url: z.string().min(1).default('http://localhost:3000'),
+        url: z
+          .string()
+          .min(1)
+          .superRefine((value, ctx) => {
+            const issue = httpUrlIssue(value);
+            if (issue !== undefined) {
+              ctx.addIssue({ code: 'custom', message: HTTP_URL_ISSUE_MESSAGES[issue] });
+            }
+          })
+          .default('http://localhost:3000'),
       })
       .prefault({}),
     server: z
@@ -75,7 +90,22 @@ export const configSchema = z
           .prefault({}),
         cors: z
           .object({
-            origins: z.array(z.string().min(1)).default([]),
+            origins: z
+              .array(
+                z
+                  .string()
+                  .min(1)
+                  .superRefine((value, ctx) => {
+                    const issue = exactOriginIssue(value);
+                    if (issue !== undefined) {
+                      ctx.addIssue({
+                        code: 'custom',
+                        message: EXACT_ORIGIN_ISSUE_MESSAGES[issue],
+                      });
+                    }
+                  }),
+              )
+              .default([]),
             credentials: z.boolean().default(true),
           })
           .prefault({}),
@@ -180,14 +210,6 @@ export const configSchema = z
         code: 'custom',
         path: ['security', 'rateLimit', 'enabled'],
         message: 'Rate limiting cannot be disabled in production',
-      });
-    }
-
-    if (config.security.cors.credentials && config.security.cors.origins.includes('*')) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['security', 'cors', 'origins'],
-        message: 'Wildcard CORS origins cannot be used with credentials',
       });
     }
 

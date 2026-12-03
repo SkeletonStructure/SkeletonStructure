@@ -34,7 +34,7 @@ export const CONFIG_FIELDS: readonly ConfigField[] = [
     secret: false,
     type: 'string',
     defaultValue: 'http://localhost:3000',
-    description: 'Public application URL used for generated links',
+    description: 'Absolute http(s) application URL used for generated links',
   },
   {
     path: 'server.host',

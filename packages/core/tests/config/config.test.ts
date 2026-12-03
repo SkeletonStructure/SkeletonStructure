@@ -27,6 +27,15 @@ async function makeTemporaryDirectory(): Promise<string> {
   return directory;
 }
 
+async function loadTestConfig(config: () => ConfigInput) {
+  return loadConfig({
+    cwd: await makeTemporaryDirectory(),
+    envFiles: false,
+    environment: { DATABASE_URL: VALID_DATABASE_URL },
+    config,
+  });
+}
+
 afterEach(async () => {
   await Promise.all(
     temporaryDirectories
@@ -168,6 +177,115 @@ export default defineConfig({
     expect(config.server.port).toBe(2222);
     expect(config.logging.level).toBe('warn');
     expect(config.database.url).toBe(VALID_DATABASE_URL);
+  });
+});
+
+describe('URL and CORS validation', () => {
+  it.each([
+    'http://localhost:3000',
+    'https://app.example.com',
+    'https://app.example.com/base?x=1#section',
+  ])('accepts absolute http(s) app URL %s', async (url) => {
+    const config = await loadTestConfig(() =>
+      defineConfig({
+        app: { url },
+        database: { url: env('DATABASE_URL') },
+      }),
+    );
+
+    expect(config.app.url).toBe(url);
+  });
+
+  it.each([
+    ['relative', '/base'],
+    ['protocol-relative', '//example.com'],
+    ['unsupported protocol', 'ftp://example.com'],
+    ['missing host', 'http://'],
+    ['credentials', 'https://user:pass@example.com'],
+  ])('rejects %s app URL', async (_label, url) => {
+    const error = await loadTestConfig(() =>
+      defineConfig({
+        app: { url: url as never },
+        database: { url: env('DATABASE_URL') },
+      }),
+    ).catch((caught: unknown) => caught);
+
+    expect(error).toBeInstanceOf(ConfigError);
+    expect((error as Error).message).toContain('app.url');
+  });
+
+  it.each(['http://localhost:5173', 'https://app.example.com'])(
+    'accepts exact CORS origin %s',
+    async (origin) => {
+      const config = await loadTestConfig(() =>
+        defineConfig({
+          security: { cors: { origins: [origin] } },
+          database: { url: env('DATABASE_URL') },
+        }),
+      );
+
+      expect(config.security.cors.origins).toEqual([origin]);
+    },
+  );
+
+  it.each([
+    ['wildcard', '*'],
+    ['relative', 'example.com'],
+    ['unsupported protocol', 'ftp://example.com'],
+    ['path', 'https://example.com/path'],
+    ['query', 'https://example.com?x=1'],
+    ['hash', 'https://example.com#section'],
+    ['credentials', 'https://user:pass@example.com'],
+  ])('rejects %s CORS origin', async (_label, origin) => {
+    const error = await loadTestConfig(() =>
+      defineConfig({
+        security: { cors: { origins: [origin] } },
+        database: { url: env('DATABASE_URL') },
+      }),
+    ).catch((caught: unknown) => caught);
+
+    expect(error).toBeInstanceOf(ConfigError);
+    expect((error as Error).message).toContain('security.cors.origins');
+  });
+
+  it('rejects wildcard CORS origins even when credentials are disabled', async () => {
+    const error = await loadTestConfig(() =>
+      defineConfig({
+        security: { cors: { origins: ['*'], credentials: false } },
+        database: { url: env('DATABASE_URL') },
+      }),
+    ).catch((caught: unknown) => caught);
+
+    expect(error).toBeInstanceOf(ConfigError);
+    expect((error as Error).message).toContain('wildcard origins are not supported');
+  });
+
+  it('accepts a production config without forcing https on the app URL', async () => {
+    const config = await loadTestConfig(() =>
+      defineConfig({
+        app: { env: 'production', url: 'http://localhost:3000' },
+        logging: { format: 'json' },
+        security: { sessionCookie: { secure: true } },
+        database: { url: env('DATABASE_URL') },
+      }),
+    );
+
+    expect(config.app.env).toBe('production');
+    expect(config.app.url).toBe('http://localhost:3000');
+  });
+
+  it('rejects an invalid app URL in production', async () => {
+    const error = await loadTestConfig(() =>
+      defineConfig({
+        app: { env: 'production', url: 'not-a-url' },
+        logging: { format: 'json' },
+        security: { sessionCookie: { secure: true } },
+        database: { url: env('DATABASE_URL') },
+      }),
+    ).catch((caught: unknown) => caught);
+
+    expect(error).toBeInstanceOf(ConfigError);
+    expect((error as Error).message).toContain('app.url');
   });
 });
 
