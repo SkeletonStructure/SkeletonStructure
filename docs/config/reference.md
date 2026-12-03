@@ -20,7 +20,7 @@ Secret fields can only be supplied through environment variables using `env(...)
 | --- | --- | --- | --- | --- | --- | --- |
 | `app.name` | — | no | no | `string` | `SkeletonStructure` | Display name used in logs and generated documentation |
 | `app.env` | `NODE_ENV` | no | no | `development \| test \| production` | `development` | Runtime environment; production enables stricter validation |
-| `app.url` | `APP_URL` | no | no | `string` | `http://localhost:3000` | Public application URL used for generated links |
+| `app.url` | `APP_URL` | no | no | `string` | `http://localhost:3000` | Absolute http(s) application URL used for generated links |
 | `server.host` | `HOST` | no | no | `string` | `0.0.0.0` | Address the HTTP server binds to |
 | `server.port` | `PORT` | no | no | `integer` | `3000` | HTTP listen port between 1 and 65535 |
 | `server.trustProxy` | `TRUST_PROXY` | no | no | `boolean` | `false` | Trust forwarded headers from a known reverse proxy |

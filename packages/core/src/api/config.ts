@@ -1,3 +1,4 @@
+import { EXACT_ORIGIN_ISSUE_MESSAGES, exactOriginIssue } from '../config/url.js';
 import type { ActivationReport, RegisteredModuleRoute } from '../modules/index.js';
 import type { ApiRouteDefinition, ApiServerOptions, ResolvedApiServerOptions } from './types.js';
 
@@ -52,29 +53,13 @@ function validateCors(options: ApiServerOptions): void {
     if (typeof origin !== 'string') {
       throw new ApiConfigurationError('INVALID_CORS_ORIGINS', 'CORS origins must be strings.');
     }
-    if (origin === '*') {
-      throw new ApiConfigurationError(
-        'CORS_WILDCARD_ORIGIN',
-        'CORS origins must be exact; wildcard origins are not supported.',
-      );
+
+    const issue = exactOriginIssue(origin);
+    if (issue === 'wildcard') {
+      throw new ApiConfigurationError('CORS_WILDCARD_ORIGIN', EXACT_ORIGIN_ISSUE_MESSAGES.wildcard);
     }
-    try {
-      const parsed = new URL(origin);
-      const isHttp = parsed.protocol === 'http:' || parsed.protocol === 'https:';
-      const isExactOrigin =
-        parsed.pathname === '/' &&
-        parsed.search === '' &&
-        parsed.hash === '' &&
-        parsed.username === '' &&
-        parsed.password === '';
-      if (!isHttp || !isExactOrigin) {
-        throw new Error('invalid origin');
-      }
-    } catch {
-      throw new ApiConfigurationError(
-        'INVALID_CORS_ORIGINS',
-        `CORS origin "${origin}" is not an exact http(s) origin.`,
-      );
+    if (issue !== undefined) {
+      throw new ApiConfigurationError('INVALID_CORS_ORIGINS', EXACT_ORIGIN_ISSUE_MESSAGES[issue]);
     }
   }
 }
