@@ -5,6 +5,7 @@ import { pathToFileURL } from 'node:url';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
+import { resetActiveEnvironment, setActiveEnvironment } from '../../src/config/env.js';
 import {
   CONFIG_FIELDS,
   ConfigError,
@@ -15,6 +16,7 @@ import {
   formatStartupSummary,
   loadConfig,
   redactConfig,
+  SECRET_ENV_KEYS,
 } from '../../src/config/index.js';
 
 const VALID_DATABASE_URL = 'postgres://skeleton:skeleton@localhost:5432/skeleton';
@@ -307,6 +309,46 @@ describe('secret safety', () => {
     expect(redacted).not.toContain(secret);
     expect(redacted).not.toContain('hunter2');
     expect(summary).toContain('database: url=[REDACTED]');
+  });
+});
+
+describe('secret environment keys', () => {
+  afterEach(() => {
+    resetActiveEnvironment();
+  });
+
+  it('lists only DATABASE_URL as a secret environment key', () => {
+    expect(SECRET_ENV_KEYS).toEqual(['DATABASE_URL']);
+    expect(SECRET_ENV_KEYS).not.toContain('SESSION_SECRET');
+  });
+
+  it('no longer classifies SESSION_SECRET as a secret environment key', () => {
+    setActiveEnvironment({ SESSION_SECRET: 'legacy-value' });
+
+    const value = env('SESSION_SECRET', 'fallback');
+
+    expect(value).toBe('legacy-value');
+  });
+
+  it('keeps DATABASE_URL secret handling unchanged', () => {
+    setActiveEnvironment({ DATABASE_URL: VALID_DATABASE_URL });
+
+    expect(env('DATABASE_URL')).toEqual({
+      kind: 'secret',
+      key: 'DATABASE_URL',
+      value: VALID_DATABASE_URL,
+    });
+  });
+
+  it('loads configuration when a legacy SESSION_SECRET is present', async () => {
+    const config = await loadConfig({
+      cwd: await makeTemporaryDirectory(),
+      envFiles: false,
+      environment: { DATABASE_URL: VALID_DATABASE_URL, SESSION_SECRET: 'legacy-value' },
+      config: () => defineConfig({ database: { url: env('DATABASE_URL') } }),
+    });
+
+    expect(config.database.url).toBe(VALID_DATABASE_URL);
   });
 });
 

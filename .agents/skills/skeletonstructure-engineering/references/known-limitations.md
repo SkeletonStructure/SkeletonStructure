@@ -22,7 +22,6 @@ Use this as a checklist before claiming a capability or starting work.
 - `CONTRIBUTING.md` and some milestone docs still mention `pnpm test` as the main gate; use `docs/quality-assurance.md` and the PR template.
 - README's `test:migration-smoke` table entry is self-referential; `package.json` has the real command.
 - `templates/basic-app` is a minimal starter, not a deployment manifest; it composes shared M8 modules and adds no application-local domain module.
-- `SESSION_SECRET` is declared as a secret env key but no consuming implementation was found.
 - Public OpenAPI operations have blank/missing `operationId` and `tags`; SDK names come from path/method generation.
 - The shared SDK sanitizes error messages; the demo-local client passes messages through. Do not generalize demo behavior.
 
