@@ -4,7 +4,9 @@ All notable changes are recorded here. The format is based on Keep a Changelog a
 
 ## [Unreleased]
 
-No unreleased changes are recorded.
+### Changed
+
+- Removed the unused `SESSION_SECRET` entry from the exported `SecretEnvKey` union and `SECRET_ENV_KEYS` list. This is a source-level TypeScript narrowing only: runtime configuration and authentication are unchanged, sessions remain opaque and database-backed, and environment files that still define `SESSION_SECRET` continue to load because unknown variables are ignored.
 
 ## [0.2.0] - 2026-11-27
 

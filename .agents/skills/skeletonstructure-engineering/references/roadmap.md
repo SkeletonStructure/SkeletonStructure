@@ -116,5 +116,4 @@ From release notes, blueprint, ADRs, and QA docs:
 - Why M9b was deferred despite the blueprint's MVP definition of done is not recorded in detail.
 - Provenance/checksum linking `Skeleton-0.1.0.zip` to one exact commit is not documented.
 - No accepted ADRs yet for payments, real email, file storage, or multi-tenancy.
-- `SESSION_SECRET` is declared but no consumer was found.
 - `templates/basic-app` is present on `main` after PR #9; it is a minimal starter and still has no production deployment example.

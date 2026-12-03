@@ -47,11 +47,10 @@ These are the conventions agents should preserve. They are derived from current 
 ## Configuration management
 
 - Precedence: process environment → `.env.local` → `.env` → `skeleton.config.ts` → defaults.
-- Secrets come from `env(...)`, not literals. `database.url` is protected from literal values; `DATABASE_URL` and `SESSION_SECRET` are the secret env keys in the current model.
+- Secrets come from `env(...)`, not literals. `database.url` is protected from literal values; `DATABASE_URL` is the secret env key in the current model.
 - Modules are disabled by default and activated explicitly under `config.modules`.
 - Production validation requires secure cookies, JSON logs, CSRF enabled, exact CORS origins, and protected redaction defaults.
 - Do not add a config field without updating the schema, config reference, docs, and drift checks.
-- `SESSION_SECRET` is currently declared as a secret env key but has no consumed implementation; treat that as unresolved, not as an active requirement.
 
 ## Dependencies
 

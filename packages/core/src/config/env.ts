@@ -3,9 +3,9 @@ import { parse } from 'dotenv';
 
 export type Environment = Readonly<Record<string, string | undefined>>;
 
-export type SecretEnvKey = 'DATABASE_URL' | 'SESSION_SECRET';
+export type SecretEnvKey = 'DATABASE_URL';
 
-export const SECRET_ENV_KEYS: readonly SecretEnvKey[] = ['DATABASE_URL', 'SESSION_SECRET'];
+export const SECRET_ENV_KEYS: readonly SecretEnvKey[] = ['DATABASE_URL'];
 
 const SECRET_ENV_KEY_SET: ReadonlySet<string> = new Set(SECRET_ENV_KEYS);
 
