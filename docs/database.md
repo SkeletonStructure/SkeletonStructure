@@ -135,7 +135,9 @@ pnpm skeleton db migrate
 
 The M9a demonstration adds one app-local migration under `apps/demo-ecommerce/modules/cart/migrations/`. `pnpm demo:ecommerce:migrate` applies the shared M1–M8 migrations first, then `demo_ecommerce_carts` and `demo_ecommerce_cart_items`. The cart-item foreign key to shared `catalog_items` is written manually in the reviewed SQL so Drizzle Kit does not redeclare a table owned by `module-catalog`. Shared migration artifacts are unchanged.
 
-The runner obtains a dedicated client from the shared pool, takes a PostgreSQL advisory lock, applies migrations on that same client, then releases the lock and client. Concurrent migration processes therefore cannot race. Drizzle's internal `drizzle.__drizzle_migrations` table is created by the baseline workflow; the appended M11 core migration creates the only new shared table.
+The runner obtains a dedicated client from the shared pool, takes a PostgreSQL advisory lock, applies migrations on that same client, then releases the lock and client. Concurrent migration processes cannot race within one folder. Drizzle's internal `drizzle.__drizzle_migrations` table is created by the baseline workflow; the appended M11 core migration creates the only new shared table.
+
+Drizzle keeps one shared history and compares a migration's journal timestamp only with the single latest applied row. To keep real upgrade paths safe, `database.migrate()` reconciles the journal with the recorded SHA-256 hashes after Drizzle runs: any expected migration that was skipped because a later migration was already applied is applied in journal order and recorded with a newer timestamp. This is what makes a `v0.1.0` database upgrade correctly, because the core `0001` audit migration was inserted before the module migrations that `v0.1.0` already applied. If expected migrations still remain unapplied after reconciliation, the call fails with `DATABASE_MIGRATION_FAILED` instead of reporting an up-to-date database. Reconciliation runs only inside the explicit operator migration command; startup still never migrates.
 
 Applications can opt into a read-only migration preflight with `createMigrationReadinessCheck()`. It hashes the SQL named in explicit Drizzle journals, compares those hashes with `drizzle.__drizzle_migrations`, and contributes `MIGRATIONS_PENDING` to `/health/ready` when a migration is missing or the state cannot be read. The check never executes SQL migrations, changes configuration, or exposes SQL text, file paths, or database errors. `m8MigrationFolders()` provides the shared M1–M8 folders; application-local folders must be appended by the application.
 
@@ -152,7 +154,8 @@ Ordinary unit tests use injected fake pools and migrators and do not require Pos
 - users module constraints and ownership checks;
 - auth flows, session rotation, CSRF, reset tokens, and the authorization matrix;
 - M9a fresh/repeated migration and seed runs, cart authz and ownership, checkout failure consistency, successful clearing, and idempotent replay.
-- migration preflight failure before applying migrations and success afterward, plus safe reason handling when migration state cannot be read.
+- migration preflight failure before applying migrations and success afterward, plus safe reason handling when migration state cannot be read;
+- a real `v0.1.0 → v0.2.0` upgrade: the pinned baseline is rebuilt, data is seeded, the skipped core audit migration is reconciled, migration readiness flips from `MIGRATIONS_PENDING` to ready, and the upgraded schema is exercised through the demo app and audit sink.
 
 Run only that test with:
 
@@ -164,6 +167,7 @@ pnpm test:integration
 
 - Module migration ordering is explicit in the composition/migration script; there is no automatic discovery.
 - No destructive-migration flag exists; migration remains an explicit operator action.
+- `database.migrate()` reconciles missing journal hashes and fails closed, but each folder is still a separate transaction under a separate advisory-lock acquisition. A failure in a later folder leaves earlier folders committed, and concurrent operators can interleave between folders. All-or-nothing behavior requires a single operator run plus readiness over every folder.
 - A fail-closed readiness gate is available only when an application opts in and supplies every relevant migration folder. It verifies recorded hashes, not schema semantics, and HTTP readiness still does not report per-module migration details.
 - Audit events rely on database privileges: a superuser or schema owner can disable the append-only triggers.
 - Retention, archival, and controlled deletion of audit rows are operator responsibilities; there is no hash chain or external tamper-evidence service.
