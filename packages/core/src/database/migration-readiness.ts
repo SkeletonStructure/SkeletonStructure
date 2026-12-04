@@ -1,46 +1,13 @@
-import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
-
 import { sql } from 'drizzle-orm';
 
 import type { ReadinessCheck } from '../api/types.js';
+import { readJournalMigrations } from './migrations.js';
 import type { Database } from './types.js';
 
 const PENDING_REASON = 'MIGRATIONS_PENDING';
-const JOURNAL_PATH = ['meta', '_journal.json'] as const;
-const MIGRATION_TAG_PATTERN = /^[A-Za-z0-9_-]+$/;
-
-interface JournalLike {
-  readonly entries?: unknown;
-}
 
 function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-function migrationTags(journalPath: string): readonly string[] {
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(readFileSync(journalPath, 'utf8')) as unknown;
-  } catch {
-    throw new Error('Invalid migration journal.');
-  }
-
-  if (!isObject(parsed)) throw new Error('Invalid migration journal.');
-  const journal = parsed as JournalLike;
-  if (!Array.isArray(journal.entries)) throw new Error('Invalid migration journal.');
-
-  return journal.entries.map((entry: unknown) => {
-    if (
-      !isObject(entry) ||
-      typeof entry.tag !== 'string' ||
-      !MIGRATION_TAG_PATTERN.test(entry.tag)
-    ) {
-      throw new Error('Invalid migration journal entry.');
-    }
-    return entry.tag;
-  });
 }
 
 /**
@@ -53,16 +20,8 @@ export function readExpectedMigrationHashes(
   const hashes = new Set<string>();
 
   for (const folder of migrationsFolders) {
-    const journalPath = join(folder, ...JOURNAL_PATH);
-    for (const tag of migrationTags(journalPath)) {
-      const sqlPath = join(folder, `${tag}.sql`);
-      let contents: string;
-      try {
-        contents = readFileSync(sqlPath, 'utf8');
-      } catch {
-        throw new Error(`Migration file is unavailable for tag "${tag}".`);
-      }
-      hashes.add(createHash('sha256').update(contents).digest('hex'));
+    for (const migration of readJournalMigrations(folder)) {
+      hashes.add(migration.hash);
     }
   }
 

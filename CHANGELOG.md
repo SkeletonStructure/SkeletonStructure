@@ -4,9 +4,18 @@ All notable changes are recorded here. The format is based on Keep a Changelog a
 
 ## [Unreleased]
 
+### Added
+
+- Gap-aware migration application in `@skeletonstructure/core`: after Drizzle runs, `database.migrate()` reconciles the expected journal hashes and applies migrations that Drizzle's latest-timestamp check skipped, recording them with a monotonic timestamp. A fresh-install no-op remains unchanged.
+- A real `v0.1.0 → v0.2.0` upgrade regression test that rebuilds the tagged baseline from the pinned files, seeds data, upgrades, and asserts schema, data/foreign-key integrity, readiness, application behavior, and the append-only audit triggers.
+
 ### Changed
 
 - Removed the unused `SESSION_SECRET` entry from the exported `SecretEnvKey` union and `SECRET_ENV_KEYS` list. This is a source-level TypeScript narrowing only: runtime configuration and authentication are unchanged, sessions remain opaque and database-backed, and environment files that still define `SESSION_SECRET` continue to load because unknown variables are ignored.
+
+### Fixed
+
+- Upgrading a `v0.1.0` database with `pnpm db:migrate` no longer reports "Database is up to date." while leaving `core_audit_events` uncreated; the core `0001` audit migration is now applied even though its journal timestamp predates the module migrations. If expected migrations remain unapplied, the command fails with `DATABASE_MIGRATION_FAILED` instead of reporting success.
 
 ## [0.2.0] - 2026-11-27
 

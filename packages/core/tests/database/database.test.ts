@@ -12,7 +12,7 @@ import {
   initializeDatabase,
   isDatabaseInitialized,
 } from '../../src/database/index.js';
-import { defaultMigrationsFolder } from '../../src/database/migrations.js';
+import { defaultMigrationsFolder, readJournalMigrations } from '../../src/database/migrations.js';
 import { createPostgresDatabase, poolOptionsFromConfig } from '../../src/database/postgres.js';
 import type { DrizzleDatabase, PoolClientLike, PoolLike } from '../../src/database/types.js';
 
@@ -219,6 +219,9 @@ describe('database migrations', () => {
     const order: string[] = [];
     let countIndex = 0;
     const counts = [0, 1, 4, 4];
+    const expectedHashes = readJournalMigrations(defaultMigrationsFolder()).map(
+      (migration) => migration.hash,
+    );
     const clientQuery = vi.fn(async (sql: string) => {
       if (sql.includes('pg_advisory_lock(')) {
         order.push('lock');
@@ -227,6 +230,10 @@ describe('database migrations', () => {
       if (sql.includes('pg_advisory_unlock(')) {
         order.push('unlock');
         return { rows: [] };
+      }
+      if (sql.includes('SELECT hash FROM')) {
+        order.push('hashes');
+        return { rows: expectedHashes.map((hash) => ({ hash })) };
       }
       if (sql.includes('__drizzle_migrations')) {
         order.push('count');
@@ -257,15 +264,53 @@ describe('database migrations', () => {
       'lock',
       'count',
       'migrate',
+      'hashes',
       'count',
       'unlock',
       'lock',
       'count',
       'migrate',
+      'hashes',
       'count',
       'unlock',
     ]);
     expect(connect).toHaveBeenCalledTimes(2);
+  });
+
+  it('fails closed with a generic error when a missing migration stays unrecorded', async () => {
+    const config = await makeConfig();
+    const expectedCount = readJournalMigrations(defaultMigrationsFolder()).length;
+    expect(expectedCount).toBeGreaterThan(0);
+
+    // Drizzle "succeeds" but records nothing, and the reconciliation insert is
+    // not observable afterwards. The runner must not report success.
+    const clientQuery = vi.fn(async (sql: string) => {
+      if (sql.includes('SELECT max(created_at)')) return { rows: [{ latest: null }] };
+      if (sql.includes('SELECT hash FROM')) return { rows: [] };
+      return { rows: [] };
+    });
+    const connect = vi.fn(async () => ({ query: clientQuery, release: vi.fn() }) as PoolClientLike);
+    const pool: PoolLike = {
+      query: vi.fn(async () => ({ rows: [] })),
+      connect,
+      end: vi.fn(async () => undefined),
+    };
+    const database = createPostgresDatabase(config.database, {
+      createPool: () => pool,
+      createDrizzle: () => fakeDrizzle,
+      migrate: vi.fn(async () => undefined),
+    });
+
+    await database.initialize();
+
+    const error = await database.migrate().then(
+      () => undefined,
+      (caught: unknown) => caught,
+    );
+
+    expect(error).toBeInstanceOf(DatabaseError);
+    expect((error as DatabaseError).code).toBe('DATABASE_MIGRATION_FAILED');
+    expect((error as Error).message).toBe('Database migration failed.');
   });
 
   it('keeps the baseline empty and restricts new core tables to audit infrastructure', async () => {

@@ -52,6 +52,7 @@ Use this as a checklist before claiming a capability or starting work.
 - Buyer context is user-only in v0.1.0; guest refs are typed but rejected.
 - Client-supplied amounts are rejected when a price resolver exists; prices are server-authoritative.
 - Migrations are explicit operator actions; no auto-migration on startup. Old migrations are hash-pinned and must not be rewritten.
+- `database.migrate()` reconciles the expected journal hashes after Drizzle runs, applying migrations that its latest-timestamp check skipped, and fails closed with `DATABASE_MIGRATION_FAILED` if expected hashes remain unapplied. Each folder is still a separate transaction under a separate advisory-lock acquisition, so cross-folder all-or-nothing behavior and interleaving concurrent operators are not guaranteed.
 - Migration readiness is opt-in: applications must list every applied folder. It verifies Drizzle hash presence, not schema semantics, and cannot recognize custom runners that do not write `drizzle.__drizzle_migrations`.
 - `/health/live` and `/health/ready` are internal and excluded from public OpenAPI. In M11, readiness can also fail on lifecycle, rate-limit store, and audit checks.
 - Audit rows are append-only only against ordinary database roles; a superuser/schema owner can disable triggers, and the foundation does not provide hash-chain tamper evidence or retention automation.

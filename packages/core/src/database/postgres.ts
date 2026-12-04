@@ -4,6 +4,7 @@ import { Pool, type PoolClient } from 'pg';
 
 import { DatabaseError } from './errors.js';
 import {
+  applyMissingMigrations,
   countAppliedMigrations,
   defaultMigrationsFolder,
   withMigrationAdvisoryLock,
@@ -138,6 +139,7 @@ export class PostgresDatabase implements Database {
           const before = await countAppliedMigrations(client);
           const migrationDatabase = this.dependencies.createDrizzle(client);
           await this.dependencies.migrate(migrationDatabase, { migrationsFolder });
+          await applyMissingMigrations(client, migrationsFolder);
           const after = await countAppliedMigrations(client);
 
           return {
