@@ -57,7 +57,7 @@
     "db:restore": "tsc -b packages/backup && node scripts/db-restore.mjs"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.9",
+    "@biomejs/biome": "^2.6.10",
     "@skeletonstructure/app-composition": "workspace:*",
     "@skeletonstructure/core": "workspace:*",
     "@skeletonstructure/module-auth": "workspace:*",
