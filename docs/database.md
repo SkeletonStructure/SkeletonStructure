@@ -143,6 +143,20 @@ Applications can opt into a read-only migration preflight with `createMigrationR
 
 Module-owned tables and migrations arrived in M6 and expanded in M8. Disabling a module does not drop its tables. Product and inventory rows reference `catalog_items` with `ON DELETE RESTRICT`; order items also reference catalog items so historical lines cannot be orphaned. Auth sessions and password-reset tokens have a separate explicit cleanup job (`pnpm auth:cleanup`); destructive migration policy and deployment readiness enforcement are still operator responsibilities.
 
+## Backups and recovery
+
+The foundation includes a small operator-only backup utility in `packages/backup`, exposed as one CLI with `backup`, `verify`, and `restore` subcommands. It is not imported by the runtime, never runs at startup, and does not add scheduling, cloud storage, or point-in-time recovery.
+
+```bash
+DATABASE_URL=... pnpm db:backup --output backups/app.dump
+DATABASE_URL=... pnpm db:backup:verify --file backups/app.dump
+DATABASE_URL=... TARGET_DATABASE_URL=... pnpm db:restore --file backups/app.dump
+```
+
+Backups use `pg_dump --format=custom`, are written to a temporary file, checked with `pg_restore --list`, hashed with SHA-256, and published only after the archive and manifest verify. Existing backup or manifest files are never overwritten. Restore requires an explicit empty target, refuses the source database, and does not drop, recreate, or overwrite objects. A checksum or archive listing is not proof of recoverability; perform a real restore drill.
+
+Only the PostgreSQL 16 server with PostgreSQL 16 client tools combination is tested and supported. Matching client/server majors are required; mismatches fail closed. See [`operations/backup-recovery.md`](./operations/backup-recovery.md) for prerequisites, safeguards, the recovery drill, and limitations. Deployment and observability guidance is in [`operations/deployment.md`](./operations/deployment.md) and [`operations/observability.md`](./operations/observability.md).
+
 ## Testing
 
 Ordinary unit tests use injected fake pools and migrators and do not require PostgreSQL. Integration tests use Testcontainers with `postgres:16-alpine` and verify:
@@ -156,6 +170,7 @@ Ordinary unit tests use injected fake pools and migrators and do not require Pos
 - M9a fresh/repeated migration and seed runs, cart authz and ownership, checkout failure consistency, successful clearing, and idempotent replay.
 - migration preflight failure before applying migrations and success afterward, plus safe reason handling when migration state cannot be read;
 - a real `v0.1.0 → v0.2.0` upgrade: the pinned baseline is rebuilt, data is seeded, the skipped core audit migration is reconciled, migration readiness flips from `MIGRATIONS_PENDING` to ready, and the upgraded schema is exercised through the demo app and audit sink.
+- a real PostgreSQL 16 backup/restore flow: custom-format dump, SHA-256 manifest, archive listing, restore into a separate empty database, representative data and foreign-key checks, and rejection of corrupt, missing, mismatched, non-empty-target, unsafe-target, and client/server-mismatch cases.
 
 Run only that test with:
 
@@ -171,4 +186,7 @@ pnpm test:integration
 - A fail-closed readiness gate is available only when an application opts in and supplies every relevant migration folder. It verifies recorded hashes, not schema semantics, and HTTP readiness still does not report per-module migration details.
 - Audit events rely on database privileges: a superuser or schema owner can disable the append-only triggers.
 - Retention, archival, and controlled deletion of audit rows are operator responsibilities; there is no hash chain or external tamper-evidence service.
-- Backups, restore drills, least-privilege database roles, and cleanup scheduling remain operator responsibilities.
+- The backup utility is explicit operator tooling. Backup scheduling, retention, storage, encrypted-at-rest management, point-in-time recovery (PITR), restore drills, least-privilege database roles, and cleanup scheduling remain operator responsibilities.
+- Backup/restore requires matching PostgreSQL client/server major versions. Only PostgreSQL 16 with PostgreSQL 16 client tools is covered by the integration test; other combinations are not claimed.
+- Backup and manifest publication uses two renames and is not atomic across both files. Verification rejects an incomplete pair; choose a new output path and retry.
+- Restore requires an empty target database and intentionally omits ownership and privilege grants; grant access after restore.

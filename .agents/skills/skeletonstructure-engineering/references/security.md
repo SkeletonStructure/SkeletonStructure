@@ -74,13 +74,23 @@ Security guarantees are part of the foundation's identity. Never weaken authenti
 - v0.1.0 migration hashes are pinned; append new migrations only.
 - Keep ownership, uniqueness, non-negative stock/price, buyer-kind, status, and idempotency constraints intact.
 
+## Backup and restore safety
+
+- The operator-only backup utility never accepts connection URLs as command-line arguments; it reads `DATABASE_URL` and `TARGET_DATABASE_URL` from the environment and passes `PG*` variables to child processes without a shell.
+- Child environments are minimal, output capture is bounded, and raw command output is not thrown or logged. Connection URLs, passwords, hosts, and database names are redacted from captured text.
+- Backup archives are written to temporary files, verified with `pg_restore --list` and SHA-256, and only then published with atomic renames. Existing artifacts are never overwritten. Failed or interrupted runs remove temporary files and remove a partially published pair.
+- TLS is not silently downgraded: an explicit URL `sslmode` is preserved, `DATABASE_SSL=true` maps to `verify-full`, and `DATABASE_SSL=false` maps to `disable`.
+- Restore requires an explicit empty target, refuses source==target, refuses non-empty targets, and does not drop, recreate, or overwrite objects. Ownership and privileges are omitted from dumps by design.
+- Client and server PostgreSQL majors must match; mismatches fail closed. Only PostgreSQL 16 with PostgreSQL 16 client tools is tested.
+- A checksum or archive listing is not proof of recoverability. Only a real restore drill is.
+
 ## Secrets and configuration
 
 - Secrets come from env via `env(...)`; never commit `.env` or literal `database.url`.
 - Production requires secure cookies, JSON logs, CSRF enabled, exact CORS origins, and protected redaction defaults.
-- Least-privilege DB role, TLS/secret management, backups, and updates are operator responsibilities.
+- Least-privilege DB role, TLS/secret management, backup scheduling/retention/storage, restore drills, and updates are operator responsibilities.
 - Native secret scanning and push protection were recorded as enabled during the v0.1.0 review; current toggle values are not verifiable with the available API. There is no dedicated CI secret scanner.
 
 ## Known gaps to preserve honestly
 
-No MFA/OAuth/CAPTCHA, no real email adapter, no per-account limiter, no multi-tenancy, no payment/cancellation/refund flow, and no production deployment manifests. M11, included in `v0.2.0`, adds persistent audit logging and a shared-limiter seam; Redis still requires an injected client. Do not describe the historical `v0.1.0` tag as having these M11 controls.
+No MFA/OAuth/CAPTCHA, no real email adapter, no per-account limiter, no multi-tenancy, no payment/cancellation/refund flow, and no production deployment manifests. Backup tooling is logical-only: no scheduling, cloud storage, retention automation, encryption-at-rest management, WAL archiving, or PITR. M11, included in `v0.2.0`, adds persistent audit logging and a shared-limiter seam; Redis still requires an injected client. Do not describe the historical `v0.1.0` tag as having these M11 controls.

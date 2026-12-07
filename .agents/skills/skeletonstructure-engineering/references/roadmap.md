@@ -61,12 +61,32 @@ Prepared on `task/m12-application-runtime` from GitHub `main` at `e4eae56bce29e9
 
 No config field, public route, SDK/OpenAPI artifact, shared migration, new runtime dependency, or `v0.1.0` behavior is changed. PR #9 reported five successful checks and no approving review; post-merge `CI` (`45999611587`) and `Push on main` (`45999611907`) runs succeeded. M12 is included in `v0.2.0`; `v0.1.0` remains the frozen compatibility baseline.
 
+## M13 production readiness (PR1–PR3 merged; combined operations work in review)
+
+Verified on 2026-12-07: `main` is `9e4c94041d463fa047c745830a7beae8fd61d140`.
+
+| PR  | Status | Merge/evidence                             | Scope                                                                                                   |
+| --- | ------ | ------------------------------------------ | ------------------------------------------------------------------------------------------------------- |
+| #17 | Merged | `46a0fa9c0cf3c70130f9b3dd16f43ced46ba5f14` | Validate app URL and CORS origins at config load.                                                       |
+| #18 | Merged | `7d86783f817511b28669ba4961835884030014f0` | Remove the unused `SESSION_SECRET` declaration.                                                         |
+| #19 | Merged | `9e4c94041d463fa047c745830a7beae8fd61d140` | Hash-gap migration reconciliation, fail-closed verification, real `v0.1.0 → v0.2.0` upgrade regression. |
+
+The combined M13 production-operations work is implemented on `task/m13-production-ops-readiness` from `9e4c940` and is **not merged**:
+
+- operator-only `packages/backup` CLI (`backup`, `verify`, `restore`) with no runtime integration;
+- real PostgreSQL 16 backup/restore integration test using matching client/server tools;
+- deployment, backup/recovery, observability, and production-readiness documentation;
+- root `db:backup`, `db:backup:verify`, and `db:restore` scripts.
+
+No cloud backup, scheduling, PITR, deployment manifests, hosting platform, metrics/tracing stack, public API/SDK/OpenAPI change, migration redesign, or new runtime dependency is included.
+
 ## Current development state
 
 - M11 security/operational hardening, PR #8 documentation cleanup, PR #10 documentation reconciliation, and M12 application runtime work are included in the `v0.2.0` release.
 - ADR 0013 records M12's boundary; the template is a minimal starter, not a production deployment manifest.
+- M13 PR1–PR3 are merged on `main`; the combined M13 production-operations work is implemented on `task/m13-production-ops-readiness` and is not merged.
 - The foundation is in post-release maintenance/QA hardening; `v0.1.0` remains the frozen compatibility baseline and `v0.2.0` is the current release.
-- GitHub `main` was verified through the PR #10 merge at `0b3ff86`; local tracking refs may still be stale. Do not reset from an unverified ref.
+- GitHub `main` was verified on 2026-12-07 as `9e4c94041d463fa047c745830a7beae8fd61d140`; local tracking refs may still be stale. Do not reset from an unverified ref.
 - The pre-M11 `main` CI run `45969317303` failed in lint/format; M11.1 fixed those eight errors, PR #7 checks passed, and post-merge runs at `b399a21` passed.
 - All five CodeQL alerts are now marked `fixed` by GitHub, including #4/#5 (`js/missing-rate-limiting`) at 2026-11-27T11:05:45Z. No alert was dismissed.
 - The current `protect-main` ruleset enforces deletion/non-fast-forward and PR-only changes, but has zero required status checks and zero required approvals; CODEOWNERS review is disabled in that ruleset.

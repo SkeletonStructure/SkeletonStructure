@@ -8,9 +8,13 @@ All notable changes are recorded here. The format is based on Keep a Changelog a
 
 - Gap-aware migration application in `@skeletonstructure/core`: after Drizzle runs, `database.migrate()` reconciles the expected journal hashes and applies migrations that Drizzle's latest-timestamp check skipped, recording them with a monotonic timestamp. A fresh-install no-op remains unchanged.
 - A real `v0.1.0 → v0.2.0` upgrade regression test that rebuilds the tagged baseline from the pinned files, seeds data, upgrades, and asserts schema, data/foreign-key integrity, readiness, application behavior, and the append-only audit triggers.
+- An operator-only `@skeletonstructure/backup` package with one CLI (`backup`, `verify`, `restore`), root `db:backup`, `db:backup:verify`, and `db:restore` scripts, custom-format `pg_dump` archives, SHA-256 manifests, `pg_restore --list` verification, temporary-file publication, and explicit empty-target restore safeguards.
+- A real PostgreSQL 16 backup/restore integration test covering archive and checksum verification, restore into a separate empty database, representative data and foreign-key integrity, corrupt/missing/mismatched artifacts, failed-backup cleanup, non-empty-target refusal, source==target refusal, and client/server major-version mismatch rejection.
+- Production operations documentation: deployment readiness, backup/recovery, observability, and a factual production-readiness assessment. The backup utility is tested only with matching PostgreSQL 16 client and server tools.
 
 ### Changed
 
+- Production documentation now distinguishes foundation-provided capabilities from operator responsibilities, documents explicit migration and graceful-shutdown expectations, and preserves the per-folder migration atomicity limitation.
 - Removed the unused `SESSION_SECRET` entry from the exported `SecretEnvKey` union and `SECRET_ENV_KEYS` list. This is a source-level TypeScript narrowing only: runtime configuration and authentication are unchanged, sessions remain opaque and database-backed, and environment files that still define `SESSION_SECRET` continue to load because unknown variables are ignored.
 
 ### Fixed
