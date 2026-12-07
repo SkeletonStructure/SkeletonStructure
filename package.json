@@ -51,7 +51,10 @@
     "demo:ecommerce:test:integration": "pnpm --filter @skeletonstructure/demo-ecommerce test:integration",
     "demo:ecommerce:test:e2e": "pnpm --filter @skeletonstructure/demo-ecommerce test:e2e",
     "demo:ecommerce:verify": "pnpm demo:ecommerce:openapi:check && pnpm demo:ecommerce:client:check && pnpm demo:ecommerce:test:integration && pnpm demo:ecommerce:test:e2e",
-    "ci": "pnpm typecheck && pnpm lint && pnpm test && pnpm sdk:check && pnpm demo:ecommerce:openapi:check && pnpm demo:ecommerce:client:check"
+    "ci": "pnpm typecheck && pnpm lint && pnpm test && pnpm sdk:check && pnpm demo:ecommerce:openapi:check && pnpm demo:ecommerce:client:check",
+    "db:backup": "tsc -b packages/backup && node scripts/db-backup.mjs",
+    "db:backup:verify": "tsc -b packages/backup && node scripts/db-backup-verify.mjs",
+    "db:restore": "tsc -b packages/backup && node scripts/db-restore.mjs"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.9",

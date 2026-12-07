@@ -58,6 +58,9 @@ To start a new application, copy [`templates/basic-app`](./templates/basic-app/R
 | `test:contract`          | `vitest run --config vitest.contract.config.ts`                      | Run SDK and module contract tests                         |
 | `test:regression`        | `vitest run --config vitest.regression.config.ts`                    | Run explicit regression tests                             |
 | `test:migration-smoke`   | `pnpm test:migration-smoke`                                          | Run the real migration CLI against a temporary database   |
+| `db:backup`              | `tsc -b packages/backup && node scripts/db-backup.mjs`               | Create a verified PostgreSQL backup                       |
+| `db:backup:verify`       | `tsc -b packages/backup && node scripts/db-backup-verify.mjs`        | Verify a backup checksum and archive                      |
+| `db:restore`             | `tsc -b packages/backup && node scripts/db-restore.mjs`              | Restore a verified backup into an empty database          |
 | `test:watch`             | `vitest`                                                             | Run tests in watch mode                                   |
 | `demo:ecommerce:migrate` | `pnpm --filter @skeletonstructure/demo-ecommerce db:migrate`         | Apply shared plus demo-cart migrations                    |
 | `demo:ecommerce:seed`    | `pnpm --filter @skeletonstructure/demo-ecommerce db:seed`            | Seed the demo user and products                           |
@@ -178,6 +181,17 @@ M11, included in `v0.2.0`, adds four foundation-owned capabilities without chang
 
 See [`docs/api.md`](./docs/api.md), [`docs/database.md`](./docs/database.md), [`docs/security/checklist.md`](./docs/security/checklist.md), and ADRs 0008–0013 in [`docs/architecture/adr/`](./docs/architecture/adr/) for boundaries and residual risks.
 
+## Production operations
+
+The foundation provides operator guidance and a small backup utility; it does not provide hosting, deployment manifests, scheduling, or point-in-time recovery.
+
+- [`docs/operations/deployment.md`](./docs/operations/deployment.md) — production prerequisites, configuration, explicit migrations, build/start, health, shutdown, checklist, and troubleshooting.
+- [`docs/operations/backup-recovery.md`](./docs/operations/backup-recovery.md) — PostgreSQL 16 backup, verification, restore safeguards, and recovery drills.
+- [`docs/operations/observability.md`](./docs/operations/observability.md) — existing logs, request IDs, health/readiness, audit events, safe diagnostics, and gaps.
+- [`docs/operations/production-readiness.md`](./docs/operations/production-readiness.md) — factual capability classification and remaining limitations.
+
+Backup/restore is an explicit operator action. Credentials are read from environment variables only, existing artifacts are never overwritten, restore requires an explicit empty target, and the supplied tooling is tested only with matching PostgreSQL 16 client and server tools.
+
 ## Layout
 
 ```text
@@ -190,11 +204,13 @@ packages/module-inventory/ optional stock tracking and reservation port
 packages/module-orders/    optional authenticated orders and snapshots
 packages/app-composition/  non-domain static M8 wiring and migration runner
 packages/sdk/          OpenAPI-derived browser-safe client and typed errors
+packages/backup/       operator-only PostgreSQL backup, verify, and restore CLI
 examples/              frontend-vanilla and frontend-react SDK examples
 apps/                  demonstration applications (M9a: demo-ecommerce with an app-local cart)
 templates/basic-app/ minimal starter application with migration preflight
 docs/config/         generated configuration reference
 docs/database.md     database infrastructure guide
+docs/operations/     deployment, backup/recovery, observability, and readiness guidance
 docs/modules.md      module contract and registry guide
 docs/api.md          HTTP adapter, errors, health, CORS, and OpenAPI
 docs/architecture/   architecture records and ADRs
@@ -209,6 +225,7 @@ skeleton.config.example.ts  example typed config
 - `SECURITY.md` — private vulnerability reporting and limitations.
 - `docs/config/reference.md` — every configuration field, default, and env var.
 - `docs/database.md` — database lifecycle, usage, migrations, and health checks.
+- `docs/operations/` — deployment, backup/recovery, observability, and production-readiness assessment.
 - `docs/modules.md` — module contract, composition, lifecycle, and activation report.
 - `docs/api.md` — server composition, error model, permission hook, health, CORS, rate limits, and OpenAPI.
 - `docs/auth.md` — authentication, sessions, CSRF, password reset, authorization model, and cleanup.

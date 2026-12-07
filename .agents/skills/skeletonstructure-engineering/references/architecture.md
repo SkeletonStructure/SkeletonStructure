@@ -14,12 +14,13 @@ packages/module-inventory     stock reservation port
 packages/module-orders        idempotent orders, immutable snapshots
 packages/app-composition      checked-in M8 static wiring and migrations
 packages/sdk                  generated types + thin fetch client
+packages/backup               operator-only PostgreSQL backup/verify/restore CLI
 apps/demo-ecommerce           separate Fastify API + Vite storefront
 templates/basic-app           minimal starter app with opt-in migration readiness
 examples/frontend-*           vanilla and React SDK examples
 openapi/                      committed public OpenAPI artifact
 tests/regression/             cross-cutting invariant tests
-docs/                         architecture, API, security, release, QA docs
+docs/                         architecture, API, security, release, QA, operations docs
 scripts/                      start, migrate, cleanup, artifact generation
 ```
 
@@ -127,10 +128,24 @@ Production validation requires secure cookies, JSON logs, CSRF enabled, no wildc
 - **Clients**: shared SDK for public routes; app-local generated client for app-only routes.
 - **Artifacts**: deterministic generators/checks for OpenAPI, SDK types, demo client, and config reference.
 
+## Backup and recovery utility
+
+`packages/backup` is an independent operator utility, not part of the core runtime. It exposes one CLI with `backup`, `verify`, and `restore` subcommands and is also available as small library functions for tests.
+
+- Backup: `pg_dump --format=custom` to a temporary file in the output directory, `pg_restore --list` readability check, SHA-256 manifest, verification, then atomic renames to publish the archive and manifest. Existing artifacts are never overwritten.
+- Verification: manifest shape/size/SHA-256 checks plus `pg_restore --list`; this proves integrity and readability, not restorability.
+- Restore: verifies the artifact first, requires an explicit empty target, refuses source==target, and runs `pg_restore --single-transaction --no-owner --no-privileges`. It never drops, recreates, or overwrites objects and never runs at startup.
+- Credentials are passed only through `PG*` environment variables to child processes; argv never contains connection URLs. Child environments are minimal, output capture is bounded, and captured text is redacted.
+- Client/server majors must match. The integration test uses a real PostgreSQL 16 server and its PostgreSQL 16 client tools; no other combination is claimed.
+
+Backup scheduling, retention, storage, encryption-at-rest, PITR, and restore drills remain operator responsibilities. See `docs/operations/backup-recovery.md`.
+
 ## Deployment considerations
 
 - Demo API runs on `127.0.0.1:3000`; Vite dev server on `http://127.0.0.1:5173`; CORS must name the exact frontend origin.
 - Health endpoints support liveness/readiness probes.
 - Production guidance: least-privilege DB role, `NODE_ENV=production`, `COOKIE_SECURE=true`, `DATABASE_SSL=true`, exact `CORS_ORIGINS`, managed secrets and TLS, explicit migrations.
-- No production deployment manifests or fork-upgrade procedure are verified in the repository.
+- `docs/operations/deployment.md` covers prerequisites, configuration, build/start, explicit migrations, health verification, graceful shutdown, troubleshooting, and an operator checklist; `docs/operations/observability.md` documents existing signals and gaps.
+- Backup/restore guidance and the operator-only utility are documented in `docs/operations/backup-recovery.md`; the tooling is not imported by the runtime.
+- No production deployment manifests or fork-upgrade procedure are provided. Hosting, Kubernetes, metrics/tracing platforms, scheduling, and PITR remain operator responsibilities.
 - Applications should own their database and deployment rather than share one with the foundation or another application.

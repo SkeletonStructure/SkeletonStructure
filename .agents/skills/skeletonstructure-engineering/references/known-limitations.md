@@ -10,7 +10,13 @@ Use this as a checklist before claiming a capability or starting work.
 - M11, included in `v0.2.0`, adds persistent audit events and shared rate-limit storage; the historical `v0.1.0` tag does not. Shared Redis requires an application-injected client; no Redis dependency or default service is bundled. The memory limiter caps keys at 5,000 with LRU eviction and reclaims keys on reuse or close, not by periodic sweep; it remains a single-process default.
 - CSRF and rate-limit audit failures precede authentication and normally have no `actorId`; the request ID is the reliable correlation key.
 - No npm publication; all packages/apps are private.
-- No production deployment manifests or documented fork-upgrade procedure.
+- M13 PR1–PR3 are merged; the combined M13 production-operations work is implemented on `task/m13-production-ops-readiness` from `9e4c940` and is not merged.
+- No production deployment manifests or documented fork-upgrade procedure. Deployment guidance exists; manifests, hosting, Kubernetes, and provider integration do not.
+- No metrics endpoint, distributed tracing, bundled dashboards, log shipper, or alert rules.
+- Backups are logical dumps only. No scheduling, cloud storage, retention automation, encryption-at-rest management, WAL archiving, continuous replication, or point-in-time recovery (PITR).
+- Only PostgreSQL 16 server with PostgreSQL 16 client tools is tested for backup/restore. Matching majors are required and enforced; other combinations are not claimed.
+- Backup and manifest publication uses two renames. It is not atomic across both files; an interruption can leave one file without the other, and verification rejects that state.
+- Restore requires an explicit empty database, refuses source==target, and does not drop, recreate, or overwrite objects. Ownership/privileges are omitted from dumps and must be granted after restore.
 - Reserved inventory remains reserved after order confirmation because cancellation/release is not implemented.
 
 ## Historical/documentation drift
@@ -27,7 +33,7 @@ Use this as a checklist before claiming a capability or starting work.
 
 ## Repository/remote state
 
-- GitHub `main` was re-verified through the PR #9 and PR #10 merges on 2026-11-27; local tracking refs can still lag. Always verify; do not reset based on an unverified ref. M11 and M12 are included in `v0.2.0`.
+- GitHub `main` was re-verified on 2026-12-07 as `9e4c94041d463fa047c745830a7beae8fd61d140`, the PR #19 merge. Local tracking refs can still lag. Always verify; do not reset based on an unverified ref. M11, M12, and M13 PR1–PR3 are on `main`; the combined M13 production-operations branch is not merged.
 - `v0.1.0` points to `9d665ff`; `v0.2.0` is the annotated tag on the merged release commit and includes post-`v0.1.0` hardening.
 - GitHub canonical repo is `SkeletonStructure/SkeletonStructure`; old remote URL redirects.
 - `Skeleton-0.1.0.zip` provenance/checksum is not documented in repository docs.
@@ -39,7 +45,7 @@ Use this as a checklist before claiming a capability or starting work.
 - CODEOWNERS is `* @MrUranium1`; a second write maintainer is not verified. Security sign-off is owner self-review.
 - All five CodeQL alerts are now `fixed`; #4/#5 were closed by GitHub after PR #7 with no dismissal. Re-query before any future annotation.
 - No dedicated CI secret scanner. Native secret scanning/push protection were recorded as enabled during v0.1.0, but current toggle values are not verifiable with the available API.
-- Three moderate dev/transitive advisories were present during research: `esbuild` via `drizzle-kit`, `glob` and `minimatch` via `testcontainers > archiver`. `pnpm audit --audit-level=high` passed then; re-run it after dependency changes.
+- The previously observed dev/transitive advisories (`esbuild` via `drizzle-kit`; `testcontainers`/`cross-spawn` descendants) may still appear. `pnpm audit --audit-level=high` has reported only pre-existing findings; re-run it after dependency changes and report actual output.
 - Alert evidence is recorded in `docs/quality-assurance.md` and `docs/security/github-governance.md`; re-query GitHub before relying on it.
 
 ## Architecture/implementation gotchas
