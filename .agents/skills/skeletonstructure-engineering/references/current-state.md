@@ -4,7 +4,7 @@ This is a lightweight, dated snapshot of the SkeletonStructure foundation. It ex
 
 Snapshot date: **2026-12-07**
 Released baseline: **v0.2.0** (annotated tag `v0.2.0`); compatibility baseline: **v0.1.0** (`9d665ff3462cfc3b4f7adb7f96a2b95974f7ffff`)
-Verified on 2026-12-07: GitHub `main` is `9e4c94041d463fa047c745830a7beae8fd61d140`, the merge of PR #19. M13 PR1 (#17) merged as `46a0fa9c0cf3c70130f9b3dd16f43ced46ba5f14`, PR2 (#18) as `7d86783f817511b28669ba4961835884030014f0`, and PR3 (#19) as `9e4c94041d463fa047c745830a7beae8fd61d140`. The combined M13 production-operations work (backup/recovery utility, deployment/observability guidance, and readiness assessment) is implemented on branch `task/m13-production-ops-readiness` from `9e4c940`; it is not merged. M11 and M12 remain included in `v0.2.0`; the `v0.1.0` tag remains the historical compatibility baseline. Historical refs `docs/skill-continuity-pr-workflow` at `557406bb7776b6e6ef5a7bd86ddc90bbe884ee49` and local QA `1111`/`dde23ba59df044ce766932ceeeeded5a8c6b2f05` remain preserved.
+Verified on 2026-12-07: GitHub `main` is `6d8e60e490f5db140674e685841e9444919d36c8` (includes PR #24's merge `9e6401e8a23129cd6294d0205a6afeeae621b5eb` and follow-up Dependabot merges #21–#23). M13 PR1 (#17) merged as `46a0fa9c0cf3c70130f9b3dd16f43ced46ba5f14`, PR2 (#18) as `7d86783f817511b28669ba4961835884030014f0`, PR3 (#19) as `9e4c94041d463fa047c745830a7beae8fd61d140`, and PR4 (#24) merged as `9e6401e8a23129cd6294d0205a6afeeae621b5eb`. M11, M12, and the M13 production-operations work (backup/recovery utility, deployment/observability guidance, and readiness assessment) are on `main`. `v0.1.0` remains the historical compatibility baseline. Historical refs `docs/skill-continuity-pr-workflow` at `557406bb7776b6e6ef5a7bd86ddc90bbe884ee49` and local QA `1111`/`dde23ba59df044ce766932ceeeeded5a8c6b2f05` remain preserved.
 
 ## Refresh before relying on this snapshot
 
@@ -24,8 +24,7 @@ Then verify the relevant implementation directly. For a capability inventory, st
 
 - M11 security and operational hardening is merged through PR #7: governance cleanup, shared rate-limit storage seam, persistent audit events, structured logging, graceful shutdown, and failure-path regressions.
 - M12 application runtime work is merged on `main` through PR #9: shared startup/migration helpers, `templates/basic-app`, opt-in migration readiness, and ADR 0013.
-- M13 PR1–PR3 are merged: config URL/CORS validation at load, unused `SESSION_SECRET` removal, and hash-gap migration reconciliation with a real `v0.1.0 → v0.2.0` upgrade regression.
-- The combined M13 production-operations work adds an operator-only `packages/backup` CLI (`backup`/`verify`/`restore`), a real PostgreSQL 16 backup/restore integration test, deployment/observability/backup/recovery docs, and a factual production-readiness assessment. It is implemented on `task/m13-production-ops-readiness` and is not merged.
+- M13 PR1–PR4 are merged: config URL/CORS validation at load, unused `SESSION_SECRET` removal, hash-gap migration reconciliation with a real `v0.1.0 → v0.2.0` upgrade regression, and the operator-only backup/recovery CLI with deployment/observability/readiness documentation (PR #24).
 - `v0.2.0` is the current release; `v0.1.0` remains the frozen compatibility and migration baseline.
 - The active `protect-main` ruleset still enforces PR-only changes, deletion protection, and non-fast-forward protection, but requires zero status checks and zero approvals. No independent second maintainer is verified; PR #7 and PR #9 had no approving review.
 - M1–M10, M9a, and the `v0.1.0` release are complete. M9b restaurant demo is **planned/deferred**, not started.

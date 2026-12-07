@@ -11,6 +11,7 @@ All notable changes are recorded here. The format is based on Keep a Changelog a
 - An operator-only `@skeletonstructure/backup` package with one CLI (`backup`, `verify`, `restore`), root `db:backup`, `db:backup:verify`, and `db:restore` scripts, custom-format `pg_dump` archives, SHA-256 manifests, `pg_restore --list` verification, temporary-file publication, and explicit empty-target restore safeguards.
 - A real PostgreSQL 16 backup/restore integration test covering archive and checksum verification, restore into a separate empty database, representative data and foreign-key integrity, corrupt/missing/mismatched artifacts, failed-backup cleanup, non-empty-target refusal, source==target refusal, and client/server major-version mismatch rejection.
 - Production operations documentation: deployment readiness, backup/recovery, observability, and a factual production-readiness assessment. The backup utility is tested only with matching PostgreSQL 16 client and server tools.
+- ADR 0014 records the operator-only backup/restore boundary, fail-closed safety rules, tested PostgreSQL scope, alternatives, and documented limitations.
 
 ### Changed
 

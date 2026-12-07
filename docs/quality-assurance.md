@@ -112,6 +112,42 @@ PR #9 was merged at 2026-11-27T12:33:15Z as `9f1455705d61dd8cd2fe6bddfc3164e3129
 
 Re-query GitHub before relying on these external facts later.
 
+## M13 PR4 verification evidence
+
+### Local verification before merge
+
+The complete PR-level gate was executed locally on the final tree for `task/m13-production-ops-readiness` before merge:
+
+- `pnpm install --frozen-lockfile`, `pnpm typecheck`, and `pnpm lint` (325 files) passed.
+- Unit: 22 files / 168 tests; integration: 17 files / 70 tests; contract: 5 files / 16 tests; regression: 10 files / 31 tests; `pnpm test`: 54 files / 285 tests.
+- The integration layer includes real PostgreSQL 16 backup, verification, and restore into a separate empty database.
+- `pnpm test:migration-smoke`, `pnpm openapi:check`, `pnpm sdk:check`, demo OpenAPI/client checks, and `pnpm demo:ecommerce:verify` (8 integration + 1 Playwright E2E) passed.
+- The demo production build passed and `pnpm config:docs` produced no `docs/config/reference.md` drift.
+- `pnpm audit --prod --audit-level=high` reported no known vulnerabilities.
+- `pnpm audit --audit-level=high` reported eight pre-existing dev/transitive advisories (5 moderate, 2 high, 1 critical) from `testcontainers > archiver > archiver-utils > glob > foreground-child > cross-spawn`. The same `cross-spawn@7.0.6` is present on `main`; this work did not introduce it.
+
+These are local results from before merge, not a substitute for GitHub CI.
+
+### GitHub PR CI verification
+
+PR #24 was merged at 2026-12-07T09:35:20Z as `9e6401e8a23129cd6294d0205a6afeeae621b5eb` from head `4990e1e23c054489da67c3c52400b748c76942f6`. `gh pr checks 24` reported:
+
+- `demo-ecommerce-e2e` — pass ([run `47791114464`](https://github.com/SkeletonStructure/SkeletonStructure/actions/runs/47791114464)).
+- `Analyze (javascript-typescript)` and `Analyze (actions)` — pass ([run `47791107966`](https://github.com/SkeletonStructure/SkeletonStructure/actions/runs/47791107966)).
+- `CodeQL` — pass ([check run `146533544456`](https://github.com/SkeletonStructure/SkeletonStructure/runs/146533544456)).
+- `verify` — **fail** at the `pnpm audit --audit-level=high` step for the pre-existing `cross-spawn` dev/transitive advisories above ([job `146533292045`](https://github.com/SkeletonStructure/SkeletonStructure/actions/runs/47791114464/job/146533292045)). Other verify steps, including the PostgreSQL 16 backup/restore integration test, passed before the audit step.
+
+`gh pr view 24` recorded zero reviews and no approving review decision. Passing checks are not evidence of independent review.
+
+### Post-merge verification
+
+`gh run list --branch main --workflow CI` at 2026-12-07 reported:
+
+- [`CI` run `47799821097`](https://github.com/SkeletonStructure/SkeletonStructure/actions/runs/47799821097) at `6d8e60e` — **failure** at the same dependency-audit step.
+- [`CI` run `47791973874`](https://github.com/SkeletonStructure/SkeletonStructure/actions/runs/47791973874) at `166da5e` — **failure** for the same pre-existing reason.
+
+This is a repository-wide gate issue, not a regression introduced by M13 PR4. Until the dev/transitive dependency is updated or the audit policy is changed deliberately, `verify` remains red on `main` even though production dependencies audit clean.
+
 ## CI behavior
 
 `.github/workflows/ci.yml` runs on every pull request and on pushes to `main`. It fails the workflow if any required check fails. Actions are pinned to verified commit SHAs, permissions are limited to `contents: read`, and superseded runs are cancelled.

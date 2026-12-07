@@ -10,7 +10,7 @@ Use this as a checklist before claiming a capability or starting work.
 - M11, included in `v0.2.0`, adds persistent audit events and shared rate-limit storage; the historical `v0.1.0` tag does not. Shared Redis requires an application-injected client; no Redis dependency or default service is bundled. The memory limiter caps keys at 5,000 with LRU eviction and reclaims keys on reuse or close, not by periodic sweep; it remains a single-process default.
 - CSRF and rate-limit audit failures precede authentication and normally have no `actorId`; the request ID is the reliable correlation key.
 - No npm publication; all packages/apps are private.
-- M13 PR1–PR3 are merged; the combined M13 production-operations work is implemented on `task/m13-production-ops-readiness` from `9e4c940` and is not merged.
+- M13 PR1–PR4 are merged on `main` (including PR #24 backup/recovery and production-operations documentation).
 - No production deployment manifests or documented fork-upgrade procedure. Deployment guidance exists; manifests, hosting, Kubernetes, and provider integration do not.
 - No metrics endpoint, distributed tracing, bundled dashboards, log shipper, or alert rules.
 - Backups are logical dumps only. No scheduling, cloud storage, retention automation, encryption-at-rest management, WAL archiving, continuous replication, or point-in-time recovery (PITR).
@@ -33,7 +33,7 @@ Use this as a checklist before claiming a capability or starting work.
 
 ## Repository/remote state
 
-- GitHub `main` was re-verified on 2026-12-07 as `9e4c94041d463fa047c745830a7beae8fd61d140`, the PR #19 merge. Local tracking refs can still lag. Always verify; do not reset based on an unverified ref. M11, M12, and M13 PR1–PR3 are on `main`; the combined M13 production-operations branch is not merged.
+- GitHub `main` was re-verified on 2026-12-07 as `6d8e60e490f5db140674e685841e9444919d36c8` (including PR #24 and follow-up Dependabot merges #21–#23). Local tracking refs can still lag. Always verify; do not reset based on an unverified ref. M11, M12, and M13 PR1–PR4 are on `main`.
 - `v0.1.0` points to `9d665ff`; `v0.2.0` is the annotated tag on the merged release commit and includes post-`v0.1.0` hardening.
 - GitHub canonical repo is `SkeletonStructure/SkeletonStructure`; old remote URL redirects.
 - `Skeleton-0.1.0.zip` provenance/checksum is not documented in repository docs.
