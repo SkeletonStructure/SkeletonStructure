@@ -19,5 +19,6 @@ Use `adr/0000-template.md` for new architectural decisions.
 - [ADR 0011 — Structured logging and request correlation](./adr/0011-structured-logging.md)
 - [ADR 0012 — Security infrastructure failure behavior](./adr/0012-security-infrastructure-failure-behavior.md)
 - [ADR 0013 — Reusable application runtime and opt-in migration readiness](./adr/0013-application-runtime-and-migration-readiness.md)
+- [ADR 0014 — Operator-only backup and restore boundary](./adr/0014-backup-restore-operator-boundary.md)
 
-ADRs 0008–0012 record M11 hardening merged through PR #7, and ADR 0013 records M12 application runtime and opt-in migration readiness work merged through PR #9. Both are included in `v0.2.0`; neither retroactively changes the historical `v0.1.0` release.
+ADRs 0008–0012 record M11 hardening merged through PR #7, ADR 0013 records M12 application runtime and opt-in migration readiness work merged through PR #9, and ADR 0014 records the M13 operator-only backup/restore boundary merged through PR #24. These are included in the post-`v0.1.0` baseline; none retroactively changes the historical `v0.1.0` release.

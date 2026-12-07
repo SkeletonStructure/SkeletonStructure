@@ -4,7 +4,7 @@ Record important decisions in ADR style. Do not turn temporary implementation ch
 
 ## Authority and status
 
-- `docs/architecture/adr/0001`–`0013` are accepted implementation ADRs; ADRs 0008–0012 (PR #7) and ADR 0013 (PR #9) are included in `v0.2.0` without changing the historical `v0.1.0` record.
+- `docs/architecture/adr/0001`–`0014` are accepted implementation ADRs; ADRs 0008–0012 (PR #7), ADR 0013 (PR #9), and ADR 0014 (PR #24) are included in the post-`v0.1.0` baseline without changing the historical `v0.1.0` record.
 - `SkeletonStructure-blueprint/ARCHITECTURE_BLUEPRINT.md` records approved bootstrap decisions D-01–D-14. It lives outside this repository, has not been imported into `docs/architecture/`, predates implementation, and contains stale status text. If it is unavailable, use `docs/architecture/README.md` and the accepted ADRs as the in-repo record.
 - Release scope narrowed after blueprint approval: M9b was deferred. No detailed ADR records that change.
 - Future significant decisions need their own ADR and human approval.
@@ -136,3 +136,11 @@ Never mark a decision superseded merely because an implementation detail evolved
 - **Reasoning:** Reuse established seams and explicit module/migration lists; keep core free of concrete modules; keep migration execution an operator action; preserve the `v0.1.0` baseline.
 - **Consequences:** New apps can adopt the foundation without modifying shared packages. Default startup and all public artifacts are unchanged; only apps that pass migration folders get the preflight.
 - **Status:** Accepted and merged on `main` through PR #9 at `9f14557`; included in `v0.2.0` without changing the historical `v0.1.0` tag. No earlier ADR is superseded.
+
+## M13 backup/restore operator boundary (merged)
+
+- **Context:** M13 needed a practical PostgreSQL backup and recovery path without coupling runtime behavior to backup infrastructure, cloud providers, or point-in-time recovery claims.
+- **Decision:** ADR 0014 accepts an operator-only `packages/backup` CLI (`backup`/`verify`/`restore`) and root wrappers. It uses custom-format `pg_dump`, SHA-256 manifests, `pg_restore --list` verification, env-only credentials, bounded/redacted child-process handling, fail-closed PG16 client/server matching, and explicit empty-target restore with `--single-transaction --no-owner --no-privileges`.
+- **Reasoning:** Keep backups as operator actions, make unsafe targets/compatibility fail closed, and document only the actually tested PostgreSQL 16↔16 combination.
+- **Consequences:** Operators get a tested logical backup/restore path, but no scheduling, cloud storage, PITR/WAL archiving, deployment manifests, or runtime integration. Archive+manifest publication is not atomic across two files; verification rejects incomplete pairs. Restore requires an empty target and post-restore privilege grants.
+- **Status:** Accepted and merged on `main` through PR #24 at `9e6401e`; included in the post-`v0.1.0` baseline without changing the historical `v0.1.0` tag. No earlier ADR is superseded.
