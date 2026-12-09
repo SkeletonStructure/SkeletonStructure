@@ -163,7 +163,19 @@ Local verification on `task/engine-capabilities` on 2026-12-08, with all changes
 - `pnpm config:docs` regenerated `docs/config/reference.md`; repeated generation produced an identical SHA-256 (`d04d0af0…`), confirming no generator drift. The file is committed as part of this branch because the new config fields belong to the M14 change.
 - `pnpm audit --prod --audit-level=high` was clean. The full `pnpm audit --audit-level=high` remains red from the pre-existing eight dev/transitive advisories described above.
 
-These are local results for the unmerged branch, not CI or release evidence.
+These are local results for the unmerged branch, not release evidence.
+
+### M14 PR #26 CI (2026-12-09)
+
+`gh pr checks 26` reported:
+
+- `CodeQL` — pass.
+- `Analyze (actions)` — pass.
+- `Analyze (javascript-typescript)` — pass.
+- `demo-ecommerce-e2e` — pass.
+- `verify` — fail only at the dependency audit step. Every preceding step passed: install, type-check, SDK/example type-check, lint, OpenAPI, SDK, demo artifacts, unit, integration, contract, regression, migration smoke, demo build, and config-reference drift. The audit step reported the same eight pre-existing dev/transitive `cross-spawn` advisories described above; production dependencies audit clean.
+
+No M14-specific CI step failed. The `verify` job is red because the repository-wide audit gate is already red on `main` for the same pre-existing advisories.
 
 ## CI behavior
 

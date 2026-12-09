@@ -83,7 +83,7 @@ No cloud backup, scheduling, PITR, deployment manifests, hosting platform, metri
 
 ## M14 reusable engine capabilities (unmerged)
 
-Prepared on `task/engine-capabilities` from GitHub `main` at `58b604d091398760cd5ef53acdebc89494a1d3ac`. M14 is committed and pushed on `task/engine-capabilities` but not merged or released.
+Prepared on `task/engine-capabilities` from GitHub `main` at `58b604d091398760cd5ef53acdebc89494a1d3ac`. M14 is committed and pushed on `task/engine-capabilities` and opened as PR #26; it is not merged or released. On 2026-12-09, CodeQL, both Analyze jobs, and demo E2E passed; `verify` passed every step except the pre-existing dependency audit. No M14-specific CI step failed.
 
 | Workstream    | Scope                                                                                                                                                                                                |
 | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -101,7 +101,7 @@ New public notification and payment routes required regenerated OpenAPI and SDK 
 - M11 security/operational hardening, PR #8 documentation cleanup, PR #10 documentation reconciliation, and M12 application runtime work are included in the `v0.2.0` release.
 - ADR 0013 records M12's boundary; the template is a minimal starter, not a production deployment manifest.
 - M13 PR1–PR4 are merged on `main` (including PR #24, the production-operations/backup work).
-- M14 reusable engine capabilities (ADR 0015) and generic payments (ADR 0016) exist only on the unmerged `task/engine-capabilities` branch at snapshot date 2026-12-08.
+- M14 reusable engine capabilities (ADR 0015) and generic payments (ADR 0016) exist only on the unmerged `task/engine-capabilities` branch and PR #26 at snapshot date 2026-12-09.
 - The foundation is in post-release maintenance/QA hardening; `v0.1.0` remains the frozen compatibility baseline and `v0.2.0` is the current release.
 - GitHub `main` was verified on 2026-12-08 as `58b604d091398760cd5ef53acdebc89494a1d3ac`; local tracking refs may still be stale. Do not reset from an unverified ref.
 - The pre-M11 `main` CI run `45969317303` failed in lint/format; M11.1 fixed those eight errors, PR #7 checks passed, and post-merge runs at `b399a21` passed.
