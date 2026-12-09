@@ -15,6 +15,13 @@
       "when": 1795351102171,
       "tag": "0001_supreme_blazing_skull",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796662240674,
+      "tag": "0002_public_whiplash",
+      "breakpoints": true
     }
   ]
 }

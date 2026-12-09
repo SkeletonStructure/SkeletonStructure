@@ -67,6 +67,23 @@ describe('database audit sink (unit)', () => {
     ]);
   });
 
+  it('accepts namespaced module actions without widening built-in use', async () => {
+    const { sink, rows } = fakeSink();
+
+    await sink.record({
+      action: 'jobs.handler_failure',
+      outcome: 'failure',
+      subjectId: 'job_1',
+      metadata: { code: 'JOB_HANDLER_FAILED' },
+    });
+
+    expect(rows[0]).toMatchObject({
+      action: 'jobs.handler_failure',
+      outcome: 'failure',
+      subjectId: 'job_1',
+    });
+  });
+
   it('uses the supplied executor so events can share the domain transaction', async () => {
     const { sink, calls, executor } = fakeSink();
 
@@ -80,7 +97,8 @@ describe('database audit sink (unit)', () => {
   });
 
   it.each([
-    ['unknown action', { action: 'auth.unknown', outcome: 'success' }],
+    ['unknown action', { action: 'Auth.Unknown', outcome: 'success' }],
+    ['single-segment action', { action: 'auth', outcome: 'success' }],
     ['unknown outcome', { action: 'auth.login', outcome: 'partial' }],
     ['invalid request id', { action: 'auth.login', outcome: 'success', requestId: 'req_x' }],
     ['unsafe actor id', { action: 'auth.login', outcome: 'success', actorId: 'user\n1' }],

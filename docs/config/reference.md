@@ -58,4 +58,22 @@ Secret fields can only be supplied through environment variables using `env(...)
 | `modules.orders.requireIdempotencyKey` | — | no | no | `boolean` | `true` | Require an idempotency key when creating orders |
 | `modules.inventory.enabled` | — | no | no | `boolean` | `false` | Enable stock tracking |
 | `modules.inventory.allowNegativeStock` | — | no | no | `boolean` | `false` | Allow overselling when stock is exhausted |
-| `providers.email.driver` | — | no | no | `console` | `console` | Email provider; only console is available in v0.1 |
+| `modules.notifications.enabled` | — | no | no | `boolean` | `false` | Enable in-app notifications owned by the authenticated principal |
+| `modules.payments.enabled` | — | no | no | `boolean` | `false` | Enable generic payment intents, cancellation, and verified webhooks |
+| `modules.payments.defaultProvider` | — | no | no | `string` | `generic` | Provider label recorded on payment intents when none is supplied |
+| `modules.payments.requireIdempotencyKey` | — | no | no | `boolean` | `true` | Require an idempotency key when creating payment intents |
+| `jobs.queue` | — | no | no | `string` | `default` | Queue name claimed by an in-process background worker |
+| `jobs.pollIntervalMs` | — | no | no | `integer` | `1000` | Milliseconds between background worker polls; minimum 100 |
+| `jobs.batchSize` | — | no | no | `integer` | `10` | Maximum jobs claimed per worker poll between 1 and 100 |
+| `jobs.concurrency` | — | no | no | `integer` | `4` | Maximum jobs processed concurrently between 1 and 32 |
+| `jobs.leaseMs` | — | no | no | `integer` | `30000` | Processing lease duration before an unfinished job is recoverable |
+| `jobs.maxAttempts` | — | no | no | `integer` | `5` | Default maximum attempts for enqueued jobs between 1 and 20 |
+| `jobs.baseRetryDelayMs` | — | no | no | `integer` | `1000` | Base delay for exponential job retry backoff |
+| `jobs.maxRetryDelayMs` | — | no | no | `integer` | `60000` | Upper bound for exponential job retry backoff |
+| `providers.email.driver` | — | no | no | `console \| memory \| http` | `console` | Email adapter; memory is test-only and http requires an explicit relay URL |
+| `providers.email.http.url` | — | no | no | `string` | — | Explicit http(s) email relay endpoint when the http driver is selected |
+| `providers.email.http.timeoutMs` | — | no | no | `integer` | `10000` | Email relay request timeout between 100 and 60000 milliseconds |
+| `providers.storage.driver` | — | no | no | `memory \| local` | `memory` | Object storage adapter; memory is test-only, local uses an application-owned path |
+| `providers.storage.memory.maxObjectBytes` | — | no | no | `integer` | `10485760` | Maximum object size for the memory storage adapter |
+| `providers.storage.local.root` | — | no | no | `string` | `./.skeleton-storage` | Application-owned local directory for object storage; no HTTP surface is added |
+| `providers.storage.local.maxObjectBytes` | — | no | no | `integer` | `10485760` | Maximum object size for the local storage adapter |

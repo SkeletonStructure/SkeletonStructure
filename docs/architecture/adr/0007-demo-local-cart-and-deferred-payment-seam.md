@@ -1,7 +1,7 @@
 # ADR 0007 — Demo-local cart and deferred payment seam
 
 - Date: 2026-11-23
-- Status: accepted
+- Status: accepted; payment deferral amended by [ADR 0016](./0016-generic-payments-and-verified-webhooks.md) on 2026-12-08
 - Milestone: M9a
 
 ## Context
@@ -18,7 +18,7 @@ The app composes M8 with `additionalModules` and app-owned configuration, then m
 
 Checkout returns `{ order, cartCleared }`. The cart is cleared only after order persistence succeeds. Cleanup failure after persistence is reported explicitly rather than being hidden as a failed checkout; retrying with the same idempotency key returns the original order and retries cleanup.
 
-Payments are deferred. The confirmed order is the seam: a future payment capability can key a payment attempt to the order id and idempotency key. M9a sends no amounts to any processor and introduces no payment status.
+Payments are deferred in M9a. The confirmed order is the seam: a future payment capability can key a payment attempt to the order id and idempotency key. M9a sends no amounts to any processor and introduces no payment status. ADR 0016 later adds a generic, optional payment-intent module for applications; the demo still does not adopt it, and this cart decision is unchanged.
 
 Demo-local routes get a separate OpenAPI artifact and generated typed client. Shared routes continue to use the root OpenAPI artifact and public SDK.
 
@@ -35,7 +35,7 @@ Demo-local routes get a separate OpenAPI artifact and generated typed client. Sh
 - The demo can be read as an example of extending the platform without modifying it.
 - Buyer isolation is enforced by deriving the cart owner from the session, not the request body.
 - The frontend needs a small app-local client for cart routes in addition to the public SDK.
-- Order confirmation is terminal in M9a; payment, refunds, cancellation, and inventory release remain later work.
+- Order confirmation is terminal in M9a; payment, refunds, cancellation, and inventory release remain later work. ADR 0016 adds generic payment intents and cancellation outside the demo, but still no refunds, order-status mutation, or inventory release.
 - Separate demo OpenAPI/client artifacts require explicit drift checks.
 
 ## Verification

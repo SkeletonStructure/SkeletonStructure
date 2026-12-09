@@ -1,6 +1,6 @@
 # Roadmap and current status
 
-Snapshot verified 2026-11-27 from the repository, git history, GitHub API, and sibling workspaces. GitHub/API facts in this file cannot be proven from repository files alone; re-query GitHub before relying on them. Re-verify remote refs before acting; local tracking refs may be stale.
+Snapshot updated 2026-12-08 from the repository, git history, GitHub API, and sibling workspaces. GitHub/API facts in this file cannot be proven from repository files alone; re-query GitHub before relying on them. Re-verify remote refs before acting; local tracking refs may be stale.
 
 ## Verified completed milestones
 
@@ -81,13 +81,29 @@ PR #24 is merged on `main`. It added:
 
 No cloud backup, scheduling, PITR, deployment manifests, hosting platform, metrics/tracing stack, public API/SDK/OpenAPI change, migration redesign, or new runtime dependency was included.
 
+## M14 reusable engine capabilities (unmerged)
+
+Prepared on `task/engine-capabilities` from GitHub `main` at `58b604d091398760cd5ef53acdebc89494a1d3ac`. M14 is committed and pushed on `task/engine-capabilities` and opened as PR #26; it is not merged or released. On 2026-12-09, CodeQL, both Analyze jobs, and demo E2E passed; `verify` passed every step except the pre-existing dependency audit. No M14-specific CI step failed.
+
+| Workstream    | Scope                                                                                                                                                                                                |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Core jobs     | PostgreSQL `core_jobs` migration, at-least-once job store with leases/retries/idempotency/recovery, optional in-process worker, runtime start/stop seam, ADR 0015.                                   |
+| Core email    | Canonical provider port and console/memory/explicit-HTTP-relay adapters; auth compatibility re-exports; no SMTP dependency.                                                                          |
+| Storage       | Memory/local object-storage engine, validation, hash-only paths and atomic-per-file publish; no shared upload/download routes.                                                                       |
+| Audit         | Namespaced module action vocabulary while preserving built-in validation; no query/export, hash chain, or retention automation.                                                                      |
+| Notifications | Optional experimental module with principal-scoped list/read/read-all, dedupe, cursor pagination, and migration.                                                                                     |
+| Payments      | Optional experimental module with owner-scoped idempotent intents, read/list/cancel, application-supplied provider port, and HMAC-SHA256 webhook verification; no refunds; ADR 0016 amends ADR 0007. |
+
+New public notification and payment routes required regenerated OpenAPI and SDK artifacts; tests and generated config documentation were updated. No release tag exists for this work until it is committed and merged.
+
 ## Current development state
 
 - M11 security/operational hardening, PR #8 documentation cleanup, PR #10 documentation reconciliation, and M12 application runtime work are included in the `v0.2.0` release.
 - ADR 0013 records M12's boundary; the template is a minimal starter, not a production deployment manifest.
 - M13 PR1–PR4 are merged on `main` (including PR #24, the production-operations/backup work).
+- M14 reusable engine capabilities (ADR 0015) and generic payments (ADR 0016) exist only on the unmerged `task/engine-capabilities` branch and PR #26 at snapshot date 2026-12-09.
 - The foundation is in post-release maintenance/QA hardening; `v0.1.0` remains the frozen compatibility baseline and `v0.2.0` is the current release.
-- GitHub `main` was verified on 2026-12-07 as `6d8e60e490f5db140674e685841e9444919d36c8`; local tracking refs may still be stale. Do not reset from an unverified ref.
+- GitHub `main` was verified on 2026-12-08 as `58b604d091398760cd5ef53acdebc89494a1d3ac`; local tracking refs may still be stale. Do not reset from an unverified ref.
 - The pre-M11 `main` CI run `45969317303` failed in lint/format; M11.1 fixed those eight errors, PR #7 checks passed, and post-merge runs at `b399a21` passed.
 - All five CodeQL alerts are now marked `fixed` by GitHub, including #4/#5 (`js/missing-rate-limiting`) at 2026-11-27T11:05:45Z. No alert was dismissed.
 - The current `protect-main` ruleset enforces deletion/non-fast-forward and PR-only changes, but has zero required status checks and zero required approvals; CODEOWNERS review is disabled in that ruleset.
@@ -114,9 +130,9 @@ From release notes, blueprint, ADRs, and QA docs:
 - Independent second-maintainer security review.
 - Real required status checks/approvals and a second maintainer.
 - CodeQL alert triage: all five alerts are now `fixed`; #4/#5 were closed by GitHub after the merge with no dismissal. Re-query before any annotation and record fresh evidence if a future scan reopens them.
-- Real email adapter; per-account limits, CAPTCHA, and MFA. Shared limiter storage exists in M11, but an application still must inject the Redis client.
-- Payment ADR, payments, refunds, cancellations, inventory release.
-- Guest checkout. Persistent audit logging exists in M11; retention/export procedures and stronger tamper evidence remain future work.
+- Provider-specific email integrations (the generic HTTP relay exists; deliverability, bounce handling, and provider credentials remain application work); per-account limits, CAPTCHA, and MFA. Shared limiter storage exists in M11, but an application still must inject the Redis client.
+- Refunds, provider-specific reconciliation, fulfillment, and inventory release. Generic payment intents and cancellation exist in M14; they still require an application-supplied provider and webhook route.
+- Guest checkout. Persistent audit logging exists in M11; audit retention/export procedures and stronger tamper evidence remain future work.
 - Multi-tenancy, additional database engines, npm publication.
 - Non-provider secret patterns and a dedicated CI secret scanner.
 - Concrete procedure for upgrading dependent application forks.
@@ -136,5 +152,5 @@ From release notes, blueprint, ADRs, and QA docs:
 - Why the independent-maintainer M10 criterion was waived is not recorded beyond the owner self-review limitation.
 - Why M9b was deferred despite the blueprint's MVP definition of done is not recorded in detail.
 - Provenance/checksum linking `Skeleton-0.1.0.zip` to one exact commit is not documented.
-- No accepted ADRs yet for payments, real email, file storage, or multi-tenancy.
+- ADRs 0015/0016 record M14 jobs/email/storage/notifications/payments decisions on the unmerged branch; multi-tenancy still has no accepted ADR.
 - `templates/basic-app` is present on `main` after PR #9; it is a minimal starter and still has no production deployment example.

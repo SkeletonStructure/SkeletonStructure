@@ -26,9 +26,15 @@ importers:
       '@skeletonstructure/module-inventory':
         specifier: workspace:*
         version: link:packages/module-inventory
+      '@skeletonstructure/module-notifications':
+        specifier: workspace:*
+        version: link:packages/module-notifications
       '@skeletonstructure/module-orders':
         specifier: workspace:*
         version: link:packages/module-orders
+      '@skeletonstructure/module-payments':
+        specifier: workspace:*
+        version: link:packages/module-payments
       '@skeletonstructure/module-products':
         specifier: workspace:*
         version: link:packages/module-products
@@ -136,9 +142,15 @@ importers:
       '@skeletonstructure/module-inventory':
         specifier: workspace:*
         version: link:../module-inventory
+      '@skeletonstructure/module-notifications':
+        specifier: workspace:*
+        version: link:../module-notifications
       '@skeletonstructure/module-orders':
         specifier: workspace:*
         version: link:../module-orders
+      '@skeletonstructure/module-payments':
+        specifier: workspace:*
+        version: link:../module-payments
       '@skeletonstructure/module-products':
         specifier: workspace:*
         version: link:../module-products
@@ -298,6 +310,31 @@ importers:
         specifier: ^5.1.2
         version: 5.1.2(@types/node@26.6.11)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(tsx@4.23.15)(yaml@2.9.1))
 
+  packages/module-notifications:
+    dependencies:
+      '@skeletonstructure/core':
+        specifier: workspace:*
+        version: link:../core
+      drizzle-orm:
+        specifier: ^0.45.4
+        version: 0.45.4(@types/pg@8.23.1)(pg@8.23.1)
+      fastify:
+        specifier: ^5.12.8
+        version: 5.12.8
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
+    devDependencies:
+      '@testcontainers/postgresql':
+        specifier: ^12.2.2
+        version: 12.2.2(bare-buffer@3.7.3)
+      testcontainers:
+        specifier: ^12.2.2
+        version: 12.2.2(bare-buffer@3.7.3)
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@types/node@26.6.11)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(tsx@4.23.15)(yaml@2.9.1))
+
   packages/module-orders:
     dependencies:
       '@skeletonstructure/core':
@@ -306,6 +343,31 @@ importers:
       '@skeletonstructure/module-catalog':
         specifier: workspace:*
         version: link:../module-catalog
+      drizzle-orm:
+        specifier: ^0.45.4
+        version: 0.45.4(@types/pg@8.23.1)(pg@8.23.1)
+      fastify:
+        specifier: ^5.12.8
+        version: 5.12.8
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
+    devDependencies:
+      '@testcontainers/postgresql':
+        specifier: ^12.2.2
+        version: 12.2.2(bare-buffer@3.7.3)
+      testcontainers:
+        specifier: ^12.2.2
+        version: 12.2.2(bare-buffer@3.7.3)
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@types/node@26.6.11)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(tsx@4.23.15)(yaml@2.9.1))
+
+  packages/module-payments:
+    dependencies:
+      '@skeletonstructure/core':
+        specifier: workspace:*
+        version: link:../core
       drizzle-orm:
         specifier: ^0.45.4
         version: 0.45.4(@types/pg@8.23.1)(pg@8.23.1)

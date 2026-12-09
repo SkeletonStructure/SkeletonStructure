@@ -14,7 +14,15 @@ export const AUDIT_ACTIONS = [
   'users.role.assign',
 ] as const;
 
-export type AuditAction = (typeof AUDIT_ACTIONS)[number];
+export type BuiltInAuditAction = (typeof AUDIT_ACTIONS)[number];
+
+/**
+ * Namespaced actions let infrastructure modules emit audit events without
+ * editing this closed built-in vocabulary. The pattern is enforced at runtime;
+ * callers are server code, never request input.
+ */
+export type NamespacedAuditAction = `${string}.${string}`;
+export type AuditAction = BuiltInAuditAction | NamespacedAuditAction;
 export type AuditOutcome = 'success' | 'failure';
 export type AuditMetadataValue = string | number | boolean | null;
 export type AuditMetadata = Readonly<Record<string, AuditMetadataValue>>;
@@ -53,6 +61,8 @@ export class AuditError extends Error {
 }
 
 const REQUEST_ID_PATTERN = /^req_[a-f0-9]{32}$/;
+const NAMESPACED_ACTION_PATTERN = /^[a-z][a-z0-9]*(\.[a-z][a-z0-9_]*){1,3}$/;
+const ACTION_MAX_LENGTH = 120;
 const IDENTIFIER_PATTERN = /^[A-Za-z0-9_.:-]{1,128}$/;
 const METADATA_KEY_PATTERN = /^[A-Za-z][A-Za-z0-9_]{0,31}$/;
 const FORBIDDEN_METADATA_KEYS = /password|token|secret|cookie|authorization|databaseurl/i;
@@ -87,10 +97,17 @@ function validateMetadata(metadata: AuditMetadata | undefined): AuditMetadata {
   return result;
 }
 
+function isValidAuditAction(action: string): action is AuditAction {
+  return (
+    (AUDIT_ACTIONS as readonly string[]).includes(action) ||
+    (action.length <= ACTION_MAX_LENGTH && NAMESPACED_ACTION_PATTERN.test(action))
+  );
+}
+
 function validateEvent(
   event: AuditEvent,
 ): Required<Pick<AuditEvent, 'action' | 'outcome' | 'metadata'>> & AuditEvent {
-  if (!AUDIT_ACTIONS.includes(event.action)) {
+  if (!isValidAuditAction(event.action)) {
     throw new AuditError('Unknown audit action.');
   }
   if (event.outcome !== 'success' && event.outcome !== 'failure') {

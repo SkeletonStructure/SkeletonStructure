@@ -33,11 +33,22 @@ import {
   runInventoryMigrations,
 } from '@skeletonstructure/module-inventory';
 import {
+  createNotificationsModule,
+  notificationsMigrationsFolder,
+  runNotificationsMigrations,
+} from '@skeletonstructure/module-notifications';
+import {
   createOrdersModule,
   BUYER_CONTEXT_PORT as ORDERS_BUYER_CONTEXT_PORT,
   ordersMigrationsFolder,
   runOrdersMigrations,
 } from '@skeletonstructure/module-orders';
+import {
+  createPaymentsModule,
+  type PaymentProviderPort,
+  paymentsMigrationsFolder,
+  runPaymentsMigrations,
+} from '@skeletonstructure/module-payments';
 import {
   createProductsModule,
   productsMigrationsFolder,
@@ -99,6 +110,8 @@ function enabledIdsFor(options: M8CompositionOptions): readonly string[] {
       'products',
       'inventory',
       'orders',
+      'notifications',
+      'payments',
       ...(options.additionalModules?.map((definition) => definition.id) ?? []),
     ]),
   ];
@@ -120,6 +133,11 @@ export interface M8CompositionOptions {
   readonly emailProvider?: EmailProvider;
   readonly audit?: AuditSink;
   readonly moduleConfig?: ModuleConfigSource;
+  /** Application-supplied provider boundary; the foundation ships no SDK. */
+  readonly paymentProvider?: PaymentProviderPort;
+  /** HMAC secret used by the application-owned payment webhook HTTP route. */
+  readonly paymentWebhookSecret?: string;
+  readonly paymentWebhookToleranceSeconds?: number;
   /**
    * Application-owned modules registered alongside M8. This is not a plugin
    * discovery seam; it exists so applications can declare their own providers
@@ -141,6 +159,8 @@ export interface M8Composition {
   readonly products: ReturnType<typeof createProductsModule>['api'];
   readonly inventory: ReturnType<typeof createInventoryModule>['api'];
   readonly orders: ReturnType<typeof createOrdersModule>['api'];
+  readonly notifications: ReturnType<typeof createNotificationsModule>['api'];
+  readonly payments: ReturnType<typeof createPaymentsModule>['api'];
 }
 
 /**
@@ -184,6 +204,21 @@ export async function createM8Composition(options: M8CompositionOptions): Promis
     database: options.database,
     buyerContext: authModule.api,
   });
+  const notificationsModule = createNotificationsModule({
+    appConfig: options.appConfig,
+    database: options.database,
+  });
+  const paymentsModule = createPaymentsModule({
+    appConfig: options.appConfig,
+    database: options.database,
+    ...(options.paymentProvider === undefined ? {} : { provider: options.paymentProvider }),
+    ...(options.paymentWebhookSecret === undefined
+      ? {}
+      : { webhookSecret: options.paymentWebhookSecret }),
+    ...(options.paymentWebhookToleranceSeconds === undefined
+      ? {}
+      : { webhookToleranceSeconds: options.paymentWebhookToleranceSeconds }),
+  });
 
   const definitions: readonly ModuleDefinition[] = [
     usersModule.definition,
@@ -192,6 +227,8 @@ export async function createM8Composition(options: M8CompositionOptions): Promis
     productsModule.definition,
     inventoryModule.definition,
     ordersModule.definition,
+    notificationsModule.definition,
+    paymentsModule.definition,
     ...(options.additionalModules ?? []),
   ];
 
@@ -238,6 +275,8 @@ export async function createM8Composition(options: M8CompositionOptions): Promis
     ...productsModule.routeHandlers,
     ...inventoryModule.routeHandlers,
     ...composedOrders.routeHandlers,
+    ...notificationsModule.routeHandlers,
+    ...paymentsModule.routeHandlers,
   ].filter((route) => declared.has(`${route.method} ${route.path}`));
 
   return {
@@ -253,6 +292,8 @@ export async function createM8Composition(options: M8CompositionOptions): Promis
     products: productsModule.api,
     inventory: inventoryModule.api,
     orders: composedOrders.api,
+    notifications: notificationsModule.api,
+    payments: paymentsModule.api,
   };
 }
 
@@ -266,6 +307,8 @@ export function m8MigrationFolders(): readonly string[] {
     productsMigrationsFolder(),
     inventoryMigrationsFolder(),
     ordersMigrationsFolder(),
+    notificationsMigrationsFolder(),
+    paymentsMigrationsFolder(),
   ];
 }
 
@@ -276,7 +319,9 @@ export async function runM8Migrations(database: Database) {
   const products = await runProductsMigrations(database);
   const inventory = await runInventoryMigrations(database);
   const orders = await runOrdersMigrations(database);
-  return { ...authUsers, catalog, products, inventory, orders };
+  const notifications = await runNotificationsMigrations(database);
+  const payments = await runPaymentsMigrations(database);
+  return { ...authUsers, catalog, products, inventory, orders, notifications, payments };
 }
 
 export * from './runtime.js';

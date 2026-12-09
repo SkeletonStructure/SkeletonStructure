@@ -15,6 +15,12 @@ import {
   getDatabase,
   initializeDatabase,
 } from '@skeletonstructure/core/database';
+import { authMigrationsFolder } from '@skeletonstructure/module-auth';
+import { catalogMigrationsFolder } from '@skeletonstructure/module-catalog';
+import { inventoryMigrationsFolder } from '@skeletonstructure/module-inventory';
+import { ordersMigrationsFolder } from '@skeletonstructure/module-orders';
+import { productsMigrationsFolder } from '@skeletonstructure/module-products';
+import { usersMigrationsFolder } from '@skeletonstructure/module-users';
 import { PostgreSqlContainer, type StartedPostgreSqlContainer } from '@testcontainers/postgresql';
 import { type SQL, sql } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
@@ -140,10 +146,20 @@ beforeAll(async () => {
   database = getDatabase();
 
   // Recreate a genuine v0.1.0 database from the pinned baseline plus the real
-  // module and cart 0000 migrations. None of these files are synthesized.
+  // module and cart 0000 migrations. None of these files are synthesized. The
+  // explicit list is the v0.1.0 module set; newer modules such as notifications
+  // and payments must not be treated as pre-upgrade baseline state.
   const currentFolders = m8MigrationFolders();
-  const [, ...moduleFolders] = currentFolders;
-  const v010Folders = [makeV010CoreFolder(), ...moduleFolders, cartMigrationsFolder()];
+  const v010Folders = [
+    makeV010CoreFolder(),
+    usersMigrationsFolder(),
+    authMigrationsFolder(),
+    catalogMigrationsFolder(),
+    productsMigrationsFolder(),
+    inventoryMigrationsFolder(),
+    ordersMigrationsFolder(),
+    cartMigrationsFolder(),
+  ];
   let initiallyApplied = 0;
   for (const folder of v010Folders) {
     initiallyApplied += (await database.migrate({ migrationsFolder: folder })).appliedCount;
@@ -191,16 +207,19 @@ afterAll(async () => {
 }, 60_000);
 
 describe('v0.1.0 to v0.2.0 upgrade', () => {
-  it('applies the core audit migration that the timestamp runner would skip', async () => {
-    expect(upgradeReport.core.appliedCount).toBe(1);
+  it('applies the new core migrations that the timestamp runner would skip', async () => {
+    expect(upgradeReport.core.appliedCount).toBe(2);
     expect(upgradeReport.users.appliedCount).toBe(0);
     expect(upgradeReport.auth.appliedCount).toBe(0);
     expect(upgradeReport.catalog.appliedCount).toBe(0);
     expect(upgradeReport.products.appliedCount).toBe(0);
     expect(upgradeReport.inventory.appliedCount).toBe(0);
     expect(upgradeReport.orders.appliedCount).toBe(0);
+    expect(upgradeReport.notifications.appliedCount).toBe(1);
+    expect(upgradeReport.payments.appliedCount).toBe(1);
     expect(upgradeReport.cart.appliedCount).toBe(0);
     expect(await tableExists('core_audit_events')).toBe(true);
+    expect(await tableExists('core_jobs')).toBe(true);
   });
 
   it('flips the fail-closed readiness gate from pending to ready', () => {

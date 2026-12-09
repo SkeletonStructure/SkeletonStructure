@@ -12,11 +12,19 @@ All notable changes are recorded here. The format is based on Keep a Changelog a
 - A real PostgreSQL 16 backup/restore integration test covering archive and checksum verification, restore into a separate empty database, representative data and foreign-key integrity, corrupt/missing/mismatched artifacts, failed-backup cleanup, non-empty-target refusal, source==target refusal, and client/server major-version mismatch rejection.
 - Production operations documentation: deployment readiness, backup/recovery, observability, and a factual production-readiness assessment. The backup utility is tested only with matching PostgreSQL 16 client and server tools.
 - ADR 0014 records the operator-only backup/restore boundary, fail-closed safety rules, tested PostgreSQL scope, alternatives, and documented limitations.
+- M14 reusable engine capabilities: `@skeletonstructure/core/jobs` with a PostgreSQL-backed queue, bounded leases, idempotency keys, retries, dead states, expired-lease recovery, and an optional in-process worker wired into `startApplication()` for post-listen start and pre-shutdown drain; `@skeletonstructure/core/email` with a canonical provider port and console, test-only memory, and explicit HTTP relay adapters; `@skeletonstructure/core/storage` with memory and local object-storage adapters; an experimental principal-scoped notifications module; namespaced audit actions; and ADR 0015.
+- M14 generic payments: an experimental `@skeletonstructure/module-payments` with owner-scoped idempotent payment intents, read/list/cancel, an application-supplied provider port, and HMAC-SHA256 signature-verified `handleWebhook()` for application-owned webhook routes; ADR 0016 amends ADR 0007's payment deferral while preserving the demo-local cart decision.
+- Additive config fields for `jobs.*`, `providers.email.*`, `providers.storage.*`, `modules.notifications.enabled`, and `modules.payments.*`, plus generated config-reference coverage.
 
 ### Changed
 
 - Production documentation now distinguishes foundation-provided capabilities from operator responsibilities, documents explicit migration and graceful-shutdown expectations, and preserves the per-folder migration atomicity limitation.
+- M14 keeps the closed audit-action vocabulary for built-ins while accepting bounded namespaced module actions, and keeps password-reset email immediate rather than moving it into the job queue.
 - Removed the unused `SESSION_SECRET` entry from the exported `SecretEnvKey` union and `SECRET_ENV_KEYS` list. This is a source-level TypeScript narrowing only: runtime configuration and authentication are unchanged, sessions remain opaque and database-backed, and environment files that still define `SESSION_SECRET` continue to load because unknown variables are ignored.
+
+### Security
+
+- M14 adds no SMTP dependency, provider SDK, shared upload/download route, public payment webhook route, card-data storage, refund flow, order-status mutation, audit query/export, or release claim. Jobs are at-least-once; applications remain responsible for idempotent handlers, email deliverability, storage authorization and quotas, webhook raw-body capture, provider reconciliation, and compliance. M14 is unmerged and has no independent security review.
 
 ### Fixed
 

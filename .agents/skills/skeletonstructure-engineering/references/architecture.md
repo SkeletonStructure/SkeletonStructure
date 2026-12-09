@@ -12,7 +12,9 @@ packages/module-catalog       generic items, cursor API, extension ports
 packages/module-products      product details and price resolver
 packages/module-inventory     stock reservation port
 packages/module-orders        idempotent orders, immutable snapshots
-packages/app-composition      checked-in M8 static wiring and migrations
+packages/module-notifications principal-scoped in-app notifications (experimental)
+packages/module-payments      provider-agnostic payment intents and webhook verification (experimental)
+packages/app-composition      checked-in static wiring and migrations
 packages/sdk                  generated types + thin fetch client
 packages/backup               operator-only PostgreSQL backup/verify/restore CLI
 apps/demo-ecommerce           separate Fastify API + Vite storefront
@@ -26,7 +28,7 @@ scripts/                      start, migrate, cleanup, artifact generation
 
 `templates/basic-app` is the workspace starter merged through PR #9; it composes shared modules without adding domain code to `packages/`.
 
-Core public subpaths: `.`, `./api`, `./config`, `./database`, `./lifecycle`, `./logging`, `./modules`, `./security`. The SDK exposes one root entrypoint and has zero runtime dependencies. All packages/apps are private and version `0.2.0`.
+Core public subpaths: `.`, `./api`, `./config`, `./database`, `./email`, `./jobs`, `./lifecycle`, `./logging`, `./modules`, `./security`, `./storage`. The SDK exposes one root entrypoint and has zero runtime dependencies. All packages/apps are private and version `0.2.0`.
 
 ## Module contract and registry
 
@@ -36,21 +38,23 @@ The frozen `ModuleContext` exposes config, app config, database, scoped permissi
 
 Verified module graph:
 
-| Module      | Hard `requires`                 | Provides           | Consumes                                                               |
-| ----------- | ------------------------------- | ------------------ | ---------------------------------------------------------------------- |
-| `users`     | —                               | public API         | —                                                                      |
-| `auth`      | `users`                         | `buyer-context@1`  | —                                                                      |
-| `catalog`   | —                               | public API         | —                                                                      |
-| `products`  | `catalog`                       | `price-resolver@1` | —                                                                      |
-| `inventory` | `catalog`                       | `inventory@1`      | —                                                                      |
-| `orders`    | `auth`, `users`, `catalog`      | public API         | required `buyer-context@1`; optional `price-resolver@1`, `inventory@1` |
-| demo `cart` | `catalog`, `products`, `orders` | public API         | `buyer-context@1`                                                      |
+| Module          | Hard `requires`                 | Provides           | Consumes                                                               |
+| --------------- | ------------------------------- | ------------------ | ---------------------------------------------------------------------- |
+| `users`         | —                               | public API         | —                                                                      |
+| `auth`          | `users`                         | `buyer-context@1`  | —                                                                      |
+| `catalog`       | —                               | public API         | —                                                                      |
+| `products`      | `catalog`                       | `price-resolver@1` | —                                                                      |
+| `inventory`     | `catalog`                       | `inventory@1`      | —                                                                      |
+| `orders`        | `auth`, `users`, `catalog`      | public API         | required `buyer-context@1`; optional `price-resolver@1`, `inventory@1` |
+| `notifications` | —                               | public API         | —                                                                      |
+| `payments`      | —                               | public API         | —                                                                      |
+| demo `cart`     | `catalog`, `products`, `orders` | public API         | `buyer-context@1`                                                      |
 
 Port IDs are mirrored as strings across modules to avoid implementation coupling. Catalog owns generic port contracts (`PriceResolverPort`, `InventoryPort`, money/context/snapshot types). Orders depends on auth/users in the module graph but imports only public APIs injected by composition.
 
 ## Static composition and startup
 
-`createM8Composition()` builds users, auth, catalog, products, inventory, and orders, plus optional `additionalModules`. It:
+`createM8Composition()` builds users, auth, catalog, products, inventory, orders, notifications, and payments, plus optional `additionalModules`; notifications and payments are disabled by default and opt-in through `modules.notifications.enabled` / `modules.payments.enabled`. It:
 
 1. Rejects multiple enabled price resolvers before listen with `AMBIGUOUS_PRICE_RESOLVER`.
 2. Requires buyer binding when orders are enabled.
@@ -59,7 +63,7 @@ Port IDs are mirrored as strings across modules to avoid implementation coupling
 5. Filters route handlers to the activation report.
 6. Returns registry, activation report, route handlers, authenticator, CSRF guard, and public APIs.
 
-`additionalModules` is for applications declaring their own static providers; it is not plugin discovery. `startApplication()` now owns the established startup sequence: load config, create the configured logger and lifecycle, initialize the database, create the audit sink, call the injected composer, create one Fastify server, install the bounded shutdown coordinator, listen, then mark readiness. It returns the app plus config, composition, logger, lifecycle, and `close()`. `runApplicationMigrations()` owns the matching CLI sequence. Composition failures happen before listen.
+`additionalModules` is for applications declaring their own static providers; it is not plugin discovery. `startApplication()` now owns the established startup sequence: load config, create the configured logger and lifecycle, initialize the database, create the audit sink, call the injected composer, create one Fastify server, install the bounded shutdown coordinator, listen, start optional injected workers, then mark readiness. `close()` stops workers before HTTP and database shutdown, and startup failure also stops any workers already started. It returns the app plus config, composition, logger, lifecycle, and `close()`. `runApplicationMigrations()` owns the matching CLI sequence. Composition failures happen before listen.
 
 ## Request/data flow
 
@@ -78,6 +82,15 @@ flowchart LR
 
 The demo cart is app-local: its routes use `buyer-context@1`, never accept a buyer ID from the client, resolve prices server-side, and checkout snapshots cart lines into shared orders with an idempotency key.
 
+## Engine capabilities and optional modules
+
+- **Jobs (core):** `@skeletonstructure/core/jobs` owns the `core_jobs` table and a PostgreSQL queue. `createJobStore()` claims with `FOR UPDATE SKIP LOCKED`, bounded leases, attempt limits, idempotency keys, and expired-lease recovery. `createBackgroundWorker()` validates registered handlers with Zod, processes a batch with bounded concurrency, schedules exponential retries, marks missing-handler/invalid-payload jobs dead, optionally records namespaced audit actions, and drains in-flight work on stop. `startApplication({ workers })` starts workers after listen and stops them before HTTP/database close. Jobs are at-least-once; handlers must be idempotent.
+- **Email (core):** the canonical `EmailProvider` port lives in `@skeletonstructure/core/email` with console, test-only memory, and generic HTTP relay adapters. `createConfiguredEmailProvider()` selects the configured adapter but never creates a default remote provider. There is no SMTP dependency. Auth password-reset email remains immediate and outside the job queue; `module-auth/src/email.ts` is a compatibility re-export.
+- **Storage (core):** `@skeletonstructure/core/storage` exports an `ObjectStorage` port with memory and local adapters. Validation covers key shape, content type, metadata, and size; local paths are SHA-256-derived, never raw keys, and data/metadata are written to temporary files before publication. No shared upload/download route exists; applications own HTTP surfaces and authorization.
+- **Notifications (module):** `module-notifications` owns `notifications_notifications`, dedupe per `(recipientRef, dedupeKey)`, principal-scoped list/read/read-all routes, and cursor pagination. Creation is an in-process service API. Single reads return `{ notification }` to avoid collision with the shared cursor-page detector.
+- **Payments (module):** `module-payments` owns `payments_payment_intents` and `payments_webhook_events`. It provides owner-scoped idempotent creation, read/list/cancel, an application-supplied `PaymentProviderPort`, and `handleWebhook()` with HMAC-SHA256 verification over `${timestamp}.${rawBody}`, timestamp tolerance, event dedupe, and terminal-state protection. Applications own the public webhook route and raw-body capture. No provider SDK, card data, refunds, order-status mutation, or fulfillment is included.
+- **Audit (core):** built-in actions still validate normally; modules may record namespaced actions matching the documented pattern. Audit remains append-only with no query/export, retention automation, or hash chain.
+
 ## API contract
 
 - One Fastify instance; `/v1` for all business routes.
@@ -91,7 +104,7 @@ The demo cart is app-local: its routes use `buyer-context@1`, never accept a buy
 - Request-scoped structured logs bind the response `requestId`; bodies, headers, and raw URLs are not logged.
 - `/health/live` and `/health/ready` are unprefixed, excluded from public OpenAPI, and exempt from rate limiting. Readiness includes optional lifecycle/store/audit checks.
 - `/v1/config/public` is an allowlist: `appName`, `apiBaseUrl: '/v1'`, `authMode: 'session'`, enabled module IDs.
-- Committed public OpenAPI contains 21 operations across 14 paths. Generated artifact checks compare exact bytes.
+- Committed public OpenAPI contains 28 operations across 20 paths, including the opt-in notification and payment routes. Generated artifact checks compare exact bytes.
 
 Consumers must not add health/private config to public OpenAPI or hand-edit generated files.
 
@@ -100,8 +113,8 @@ Consumers must not add health/private config to public OpenAPI or hand-edit gene
 - Core owns one `Database` singleton: `initializeDatabase()`, `getDatabase()`, `closeDatabase()`, `db`, `transaction()`, `health()`, `migrate()`. Modules do not create pools.
 - Initialization runs `SELECT 1`; health maps failures to `DATABASE_UNAVAILABLE` or `DATABASE_NOT_INITIALIZED`.
 - Migrations run under advisory lock `(1934793174, 1)` and report applied/up-to-date by comparing migration counts.
-- The pinned v0.1.0 core baseline migration intentionally contains no application tables; M11 appends a core migration for the append-only `core_audit_events` table before the users/auth migrations.
-- M8 migration order: core → users → auth → catalog → products → inventory → orders. Demo adds its cart migration after shared migrations.
+- The pinned v0.1.0 core baseline migration intentionally contains no application tables; M11 appends a core migration for the append-only `core_audit_events` table and M14 appends `core_jobs` before the users/auth migrations.
+- Shared migration order: core → users → auth → catalog → products → inventory → orders → notifications → payments. Demo adds its cart migration after shared migrations. New migrations are additive; existing hashes are not rewritten.
 - Each module owns a Drizzle config and migration folder. Future migrations are appended and reviewed; production must not auto-migrate on startup.
 - An opt-in readiness check compares expected Drizzle SQL hashes from explicit folders with `drizzle.__drizzle_migrations`; its only failure reason is `MIGRATIONS_PENDING`.
 - Important constraints: unique user email, unique catalog slug, unique SKU, non-negative prices/stock, unique `(buyer_ref, idempotency_key)`, buyer kind `user`, confirmed order status, and immutable order-line snapshots.
@@ -114,7 +127,7 @@ Precedence: process environment → `.env.local` → `.env` → `skeleton.config
 
 `loadConfig()` aggregates env/config/Zod issues into one `ConfigError` before startup. Secrets come from `env(...)`; literal `database.url` values are rejected. Startup summaries are redacted.
 
-Notable defaults: app `SkeletonStructure`, development env, server `0.0.0.0:3000`, DB pool max 10, JSON logs with redaction, `skel_session` httpOnly cookie, CSRF enabled, exact-origin CORS with credentials, global rate limit 100/60s, all modules disabled, password minimum 12, idempotency key required, console email provider.
+Notable defaults: app `SkeletonStructure`, development env, server `0.0.0.0:3000`, DB pool max 10, JSON logs with redaction, `skel_session` httpOnly cookie, CSRF enabled, exact-origin CORS with credentials, global rate limit 100/60s, all modules disabled, password minimum 12, idempotency key required, console email provider, in-memory object storage, and in-process job settings (`default` queue, 1s poll, batch 10, concurrency 4, 30s lease, 5 attempts).
 
 Production validation requires secure cookies, JSON logs, CSRF enabled, no wildcard CORS with credentials, and protected redaction defaults.
 
@@ -123,7 +136,7 @@ Production validation requires secure cookies, JSON logs, CSRF enabled, no wildc
 - **Module APIs**: use `publicApi` and declared ports; never import another module's internals.
 - **App-local additions**: pass static providers in `additionalModules`; declare their own migrations, routes, permissions, and public APIs.
 - **Catalog extensions**: expansion providers keyed by `kind`; domain extensions own their tables and snapshots.
-- **Optional capabilities**: `price-resolver@1` and `inventory@1` are consumed only when declared and unambiguously provided.
+- **Optional capabilities**: `price-resolver@1` and `inventory@1` are consumed only when declared and unambiguously provided. Notifications, payments, and the in-process job worker are opt-in; email and storage adapter selection is configuration, not module activation.
 - **Readiness**: injected `ReadinessCheck` seam exists; core reserves `config`, `database`, `rateLimitStore`, `audit`, and `lifecycle` IDs. Migration readiness uses the separate `migrationCheck` server option and remains opt-in; `templates/basic-app` enables it.
 - **Clients**: shared SDK for public routes; app-local generated client for app-only routes.
 - **Artifacts**: deterministic generators/checks for OpenAPI, SDK types, demo client, and config reference.

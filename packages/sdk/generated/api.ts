@@ -416,3 +416,165 @@ export type OrdersByIdGetResponse = {
     nextCursor?: string;
   };
 };
+
+export type NotificationsGetResponse = {
+  data: {
+    notifications: Array<{
+      id: string;
+      recipientRef: string;
+      kind: string;
+      title: string;
+      body: string;
+      data: Record<string, unknown>;
+      dedupeKey?: string;
+      readAt?: string;
+      createdAt: string;
+      updatedAt: string;
+    }>;
+  };
+  meta: {
+    requestId: string;
+    nextCursor?: string;
+  };
+};
+
+export type NotificationsByIdReadPostResponse = {
+  data: {
+    notification: {
+      id: string;
+      recipientRef: string;
+      kind: string;
+      title: string;
+      body: string;
+      data: Record<string, unknown>;
+      dedupeKey?: string;
+      readAt?: string;
+      createdAt: string;
+      updatedAt: string;
+    };
+  };
+  meta: {
+    requestId: string;
+    nextCursor?: string;
+  };
+};
+
+export type NotificationsReadAllPostResponse = {
+  data: {
+    updated: number;
+  };
+  meta: {
+    requestId: string;
+    nextCursor?: string;
+  };
+};
+
+export type PaymentsIntentsPostResponse = {
+  data: {
+    id: string;
+    ownerRef: string;
+    reference: string;
+    provider: string;
+    amount: number;
+    currency: string;
+    status: 'requires_payment' | 'processing' | 'succeeded' | 'canceled' | 'failed';
+    providerReference?: string;
+    idempotencyKey?: string;
+    metadata: Record<string, unknown>;
+    failureCode?: string;
+    failureMessage?: string;
+    canceledAt?: string;
+    succeededAt?: string;
+    createdAt: string;
+    updatedAt: string;
+  };
+  meta: {
+    requestId: string;
+    nextCursor?: string;
+  };
+};
+
+export type PaymentsIntentsPostBody = {
+  reference: string;
+  amount: number;
+  currency: string;
+  provider?: string;
+  metadata?: Record<string, unknown>;
+};
+
+export type PaymentsIntentsGetResponse = {
+  data: {
+    paymentIntents: Array<{
+      id: string;
+      ownerRef: string;
+      reference: string;
+      provider: string;
+      amount: number;
+      currency: string;
+      status: 'requires_payment' | 'processing' | 'succeeded' | 'canceled' | 'failed';
+      providerReference?: string;
+      idempotencyKey?: string;
+      metadata: Record<string, unknown>;
+      failureCode?: string;
+      failureMessage?: string;
+      canceledAt?: string;
+      succeededAt?: string;
+      createdAt: string;
+      updatedAt: string;
+    }>;
+  };
+  meta: {
+    requestId: string;
+    nextCursor?: string;
+  };
+};
+
+export type PaymentsIntentsByIdGetResponse = {
+  data: {
+    id: string;
+    ownerRef: string;
+    reference: string;
+    provider: string;
+    amount: number;
+    currency: string;
+    status: 'requires_payment' | 'processing' | 'succeeded' | 'canceled' | 'failed';
+    providerReference?: string;
+    idempotencyKey?: string;
+    metadata: Record<string, unknown>;
+    failureCode?: string;
+    failureMessage?: string;
+    canceledAt?: string;
+    succeededAt?: string;
+    createdAt: string;
+    updatedAt: string;
+  };
+  meta: {
+    requestId: string;
+    nextCursor?: string;
+  };
+};
+
+export type PaymentsIntentsByIdCancelPostResponse = {
+  data: {
+    id: string;
+    ownerRef: string;
+    reference: string;
+    provider: string;
+    amount: number;
+    currency: string;
+    status: 'requires_payment' | 'processing' | 'succeeded' | 'canceled' | 'failed';
+    providerReference?: string;
+    idempotencyKey?: string;
+    metadata: Record<string, unknown>;
+    failureCode?: string;
+    failureMessage?: string;
+    canceledAt?: string;
+    succeededAt?: string;
+    createdAt: string;
+    updatedAt: string;
+  };
+  meta: {
+    requestId: string;
+    nextCursor?: string;
+  };
+};
