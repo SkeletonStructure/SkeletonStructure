@@ -11,6 +11,8 @@
     "drizzle.products.config.ts",
     "drizzle.inventory.config.ts",
     "drizzle.orders.config.ts",
+    "drizzle.notifications.config.ts",
+    "drizzle.payments.config.ts",
     "vitest.config.ts",
     "skeleton.config.example.ts"
   ],
@@ -21,7 +23,9 @@
     { "path": "./packages/module-catalog" },
     { "path": "./packages/module-products" },
     { "path": "./packages/module-inventory" },
+    { "path": "./packages/module-notifications" },
     { "path": "./packages/module-orders" },
+    { "path": "./packages/module-payments" },
     { "path": "./packages/app-composition" },
     { "path": "./packages/sdk" },
     { "path": "./examples/frontend-vanilla" },

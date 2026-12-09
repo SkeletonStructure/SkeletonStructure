@@ -6,7 +6,8 @@ Use this as a checklist before claiming a capability or starting work.
 
 - `v0.2.0` is the current usable release, **not** production-ready beyond tested scope; `v0.1.0` remains the frozen compatibility baseline.
 - M9b restaurant demo is deferred, not implemented or started.
-- No payments, guest checkout, refunds, cancellations, inventory release, MFA, OAuth, CAPTCHA, per-account limits, real email, file uploads, webhooks, multi-tenancy, or extra database engines.
+- M14 engine capabilities (jobs, email, storage, notifications, generic payment intents) exist only in the unmerged `task/engine-capabilities` branch; do not claim they are released or merged.
+- Guest checkout, refunds, fulfillment, inventory release, MFA, OAuth, CAPTCHA, per-account limits, provider-specific email integration, shared file upload/download routes, multi-tenancy, and extra database engines remain absent.
 - M11, included in `v0.2.0`, adds persistent audit events and shared rate-limit storage; the historical `v0.1.0` tag does not. Shared Redis requires an application-injected client; no Redis dependency or default service is bundled. The memory limiter caps keys at 5,000 with LRU eviction and reclaims keys on reuse or close, not by periodic sweep; it remains a single-process default.
 - CSRF and rate-limit audit failures precede authentication and normally have no `actorId`; the request ID is the reliable correlation key.
 - No npm publication; all packages/apps are private.
@@ -18,11 +19,18 @@ Use this as a checklist before claiming a capability or starting work.
 - Backup and manifest publication uses two renames. It is not atomic across both files; an interruption can leave one file without the other, and verification rejects that state.
 - Restore requires an explicit empty database, refuses source==target, and does not drop, recreate, or overwrite objects. Ownership/privileges are omitted from dumps and must be granted after restore.
 - Reserved inventory remains reserved after order confirmation because cancellation/release is not implemented.
+- Jobs are at-least-once. A handler can run again after a crash or lease expiry; handlers must be idempotent. The worker is in-process and optional; there is no scheduling UI, admin API, or distributed worker coordinator.
+- Local object storage is single-host and publishes data and metadata with two separate renames. A crash can leave one file without the other; reads fail closed as unreadable. Applications own upload/download routes, authorization, quotas, and content policy.
+- Notification creation is a trusted in-process service API, not a public HTTP route. The single-notification read response is wrapped as `{ notification }` because the notification's own `data` field collides with cursor-page detection.
+- The email HTTP relay is generic: applications supply the endpoint, headers/credentials, retries, bounce handling, and deliverability. Password-reset email remains immediate and must not be queued.
+- Payment intents are owner-scoped and provider-agnostic. There is no refund, order-status mutation, fulfillment, inventory release, provider SDK, or shared webhook route. Applications must capture the exact raw body, own the public webhook endpoint, supply the HMAC secret, and reconcile provider/database failures; cancellation and provider calls are not one distributed transaction.
+- Late payment webhooks cannot regress terminal states (`succeeded`, `canceled`, `failed`), but a webhook with an unknown provider reference is recorded and returned as `ignored`; it is not retried as a queue item.
+- Audit actions may now be namespaced module actions, but audit still has no query/export API, retention automation, or hash-chain tamper evidence.
 
 ## Historical/documentation drift
 
 - The blueprint says no backend code has been written; that was true before `16bf2c8` and is stale now.
-- ADR 0002 says OpenAPI only contains `/v1/config/public`; current artifact has 21 operations.
+- ADR 0002 says OpenAPI only contains `/v1/config/public`; the current artifact has 28 operations across 20 paths.
 - ADR 0004 says the SDK has three namespaces; current SDK has seven.
 - QA and governance docs now distinguish local verification, PR #7 CI results, post-merge runs, and GitHub alert state; re-query GitHub before relying on external facts.
 - `CONTRIBUTING.md` and some milestone docs still mention `pnpm test` as the main gate; use `docs/quality-assurance.md` and the PR template.

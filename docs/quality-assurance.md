@@ -148,6 +148,23 @@ PR #24 was merged at 2026-12-07T09:35:20Z as `9e6401e8a23129cd6294d0205a6afeeae6
 
 This is a repository-wide gate issue, not a regression introduced by M13 PR4. Until the dev/transitive dependency is updated or the audit policy is changed deliberately, `verify` remains red on `main` even though production dependencies audit clean.
 
+## M14 engine capabilities verification (unmerged)
+
+Local verification on `task/engine-capabilities` on 2026-12-08, with all changes on the unmerged branch:
+
+- `pnpm install --frozen-lockfile` reported the lockfile up to date.
+- `pnpm typecheck` passed, as did the separate SDK/example TypeScript build.
+- `pnpm lint` passed after formatting (375 files checked).
+- Unit: 27 files / 189 tests; integration: 20 files / 83 tests; contract: 5 files / 16 tests; regression: 10 files / 31 tests; `pnpm test`: 62 files / 319 tests.
+- `pnpm test:integration` started real PostgreSQL 16 Testcontainers for core jobs, notifications, payments, composition, runtime startup, migration, and backup/restore coverage.
+- `pnpm test:migration-smoke` passed.
+- `pnpm openapi:check` and `pnpm sdk:check` passed. The regenerated artifacts include 28 operations across 20 paths.
+- The e-commerce demo OpenAPI/client artifact checks and production build passed; the Playwright commerce happy path passed (1 test).
+- `pnpm config:docs` regenerated `docs/config/reference.md`; repeated generation produced an identical SHA-256 (`d04d0af0…`), confirming no generator drift. The file is committed as part of this branch because the new config fields belong to the M14 change.
+- `pnpm audit --prod --audit-level=high` was clean. The full `pnpm audit --audit-level=high` remains red from the pre-existing eight dev/transitive advisories described above.
+
+These are local results for the unmerged branch, not CI or release evidence.
+
 ## CI behavior
 
 `.github/workflows/ci.yml` runs on every pull request and on pushes to `main`. It fails the workflow if any required check fails. Actions are pinned to verified commit SHAs, permissions are limited to `contents: read`, and superseded runs are cancelled.

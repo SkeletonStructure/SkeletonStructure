@@ -26,6 +26,16 @@
       "import": "./dist/src/database/index.js",
       "default": "./dist/src/database/index.js"
     },
+    "./email": {
+      "types": "./dist/src/email/index.d.ts",
+      "import": "./dist/src/email/index.js",
+      "default": "./dist/src/email/index.js"
+    },
+    "./jobs": {
+      "types": "./dist/src/jobs/index.d.ts",
+      "import": "./dist/src/jobs/index.js",
+      "default": "./dist/src/jobs/index.js"
+    },
     "./lifecycle": {
       "types": "./dist/src/lifecycle/index.d.ts",
       "import": "./dist/src/lifecycle/index.js",
@@ -40,6 +50,11 @@
       "types": "./dist/src/modules/index.d.ts",
       "import": "./dist/src/modules/index.js",
       "default": "./dist/src/modules/index.js"
+    },
+    "./storage": {
+      "types": "./dist/src/storage/index.d.ts",
+      "import": "./dist/src/storage/index.js",
+      "default": "./dist/src/storage/index.js"
     },
     "./security": {
       "types": "./dist/src/security/index.d.ts",

@@ -16,7 +16,9 @@
     "@skeletonstructure/module-auth": "workspace:*",
     "@skeletonstructure/module-catalog": "workspace:*",
     "@skeletonstructure/module-inventory": "workspace:*",
+    "@skeletonstructure/module-notifications": "workspace:*",
     "@skeletonstructure/module-orders": "workspace:*",
+    "@skeletonstructure/module-payments": "workspace:*",
     "@skeletonstructure/module-products": "workspace:*",
     "@skeletonstructure/module-users": "workspace:*"
   },

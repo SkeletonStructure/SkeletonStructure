@@ -45,8 +45,8 @@ describe('PostgreSQL integration (Testcontainers)', () => {
     expect(await database.health()).toEqual({ status: 'ok' });
 
     const firstRun = await database.migrate();
-    // Core now applies the empty baseline plus the append-only audit table.
-    expect(firstRun.appliedCount).toBe(2);
+    // Core applies the empty baseline, the append-only audit table, and jobs.
+    expect(firstRun.appliedCount).toBe(3);
     expect(firstRun.upToDate).toBe(false);
 
     const secondRun = await database.migrate();

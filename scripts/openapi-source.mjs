@@ -22,6 +22,8 @@ export async function buildCommittedOpenApiDocument() {
           products: { enabled: true, defaultCurrency: 'USD' },
           orders: { enabled: true, requireIdempotencyKey: true },
           inventory: { enabled: true, allowNegativeStock: false },
+          notifications: { enabled: true },
+          payments: { enabled: true, defaultProvider: 'generic', requireIdempotencyKey: true },
         },
       }),
   });

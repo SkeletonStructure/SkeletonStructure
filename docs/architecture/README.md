@@ -20,5 +20,9 @@ Use `adr/0000-template.md` for new architectural decisions.
 - [ADR 0012 — Security infrastructure failure behavior](./adr/0012-security-infrastructure-failure-behavior.md)
 - [ADR 0013 — Reusable application runtime and opt-in migration readiness](./adr/0013-application-runtime-and-migration-readiness.md)
 - [ADR 0014 — Operator-only backup and restore boundary](./adr/0014-backup-restore-operator-boundary.md)
+- [ADR 0015 — Reusable engine capabilities](./adr/0015-reusable-engine-capabilities.md)
+- [ADR 0016 — Generic payment intents and verified webhooks](./adr/0016-generic-payments-and-verified-webhooks.md)
 
 ADRs 0008–0012 record M11 hardening merged through PR #7, ADR 0013 records M12 application runtime and opt-in migration readiness work merged through PR #9, and ADR 0014 records the M13 operator-only backup/restore boundary merged through PR #24. These are included in the post-`v0.1.0` baseline; none retroactively changes the historical `v0.1.0` release.
+
+ADR 0015 records M14's additive jobs, email, storage, notifications, and audit-action capabilities. ADR 0016 records M14's optional generic payment-intent module and amends ADR 0007's payment deferral; the demo-local cart decision in ADR 0007 remains accepted. M14 exists only in the unmerged `task/engine-capabilities` branch; it has no release tag.

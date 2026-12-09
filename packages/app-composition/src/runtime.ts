@@ -15,6 +15,7 @@ import {
   type Database,
   initializeDatabase,
 } from '@skeletonstructure/core/database';
+import type { BackgroundWorker } from '@skeletonstructure/core/jobs';
 import {
   createLifecycle,
   createShutdownCoordinator,
@@ -66,6 +67,8 @@ export interface ApplicationRuntimeOptions<
   readonly moduleConfig?: ModuleConfigSource;
   readonly additionalModules?: readonly ModuleDefinition[];
   readonly readinessChecks?: readonly ReadinessCheck[];
+  /** Optional in-process workers started after listen and stopped before HTTP/database close. */
+  readonly workers?: readonly BackgroundWorker[];
   /** Explicit migration check supplied by the application; takes precedence over folders. */
   readonly migrationCheck?: ReadinessCheck;
   /** Builds an opt-in migration readiness check from explicit migration folders. */
@@ -98,6 +101,21 @@ export async function startApplication<
   const logger = options.logger ?? createLogger(appConfig.logging);
   const lifecycle = options.lifecycle ?? createLifecycle();
   let coordinator: ShutdownCoordinator | undefined;
+  let startedWorkers: BackgroundWorker[] = [];
+  const stopStartedWorkers = async (): Promise<void> => {
+    if (startedWorkers.length === 0) return;
+    const workers = startedWorkers;
+    startedWorkers = [];
+    await Promise.allSettled(
+      workers.map(async (worker) => {
+        try {
+          await worker.stop();
+        } catch {
+          logger.error('lifecycle.resource_close_failed', { resource: 'backgroundWorker' });
+        }
+      }),
+    );
+  };
 
   try {
     const database = await initializeDatabase(appConfig.database);
@@ -146,6 +164,7 @@ export async function startApplication<
       closePromise ??= (async () => {
         coordinator?.uninstall();
         try {
+          await stopStartedWorkers();
           await app.close();
         } finally {
           await closeDatabase();
@@ -162,6 +181,10 @@ export async function startApplication<
     coordinator.install();
 
     await app.listen({ host: appConfig.server.host, port: appConfig.server.port });
+    for (const worker of options.workers ?? []) {
+      worker.start();
+      startedWorkers.push(worker);
+    }
     lifecycle.markReady();
     logger.info('application.started', {
       host: appConfig.server.host,
@@ -172,6 +195,7 @@ export async function startApplication<
     return { app, config: appConfig, composition, logger, lifecycle, close: closeApplication };
   } catch (error) {
     coordinator?.uninstall();
+    await stopStartedWorkers();
     await closeDatabase();
     logger.error('application.start_failed', {
       errorName: error instanceof Error ? error.name : 'UNKNOWN_ERROR',

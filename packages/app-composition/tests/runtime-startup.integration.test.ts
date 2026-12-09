@@ -1,6 +1,7 @@
 import { fileURLToPath } from 'node:url';
 import { emptyActivationReport } from '@skeletonstructure/core/api';
 import { closeDatabase } from '@skeletonstructure/core/database';
+import type { BackgroundWorker } from '@skeletonstructure/core/jobs';
 import { PostgreSqlContainer, type StartedPostgreSqlContainer } from '@testcontainers/postgresql';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
@@ -63,5 +64,40 @@ describe('application runtime startup failures', () => {
     } finally {
       await runtime.close();
     }
+  }, 120_000);
+
+  it('starts workers after listen and stops them during close', async () => {
+    const worker: BackgroundWorker & {
+      started: boolean;
+      stopped: boolean;
+    } = {
+      started: false,
+      stopped: false,
+      start() {
+        this.started = true;
+      },
+      async stop() {
+        this.stopped = true;
+      },
+      async runOnce() {
+        return 0;
+      },
+    };
+
+    const runtime = await startApplication({
+      cwd: appRoot,
+      compose: async () => ({
+        activationReport: emptyActivationReport(),
+        routeHandlers: [],
+        authenticator: { authenticate: async () => undefined },
+        csrfGuard: { verify: () => undefined },
+      }),
+      workers: [worker],
+    });
+
+    expect(worker.started).toBe(true);
+    expect(worker.stopped).toBe(false);
+    await runtime.close();
+    expect(worker.stopped).toBe(true);
   }, 120_000);
 });

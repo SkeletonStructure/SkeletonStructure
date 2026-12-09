@@ -44,6 +44,8 @@ For the M6 pair, `createAuthUsersComposition()` from `@skeletonstructure/module-
 
 For M8, `@skeletonstructure/app-composition` performs the same role for the full graph: `users` → `auth`, the independent `catalog`, `products` and `inventory` extensions keyed by `catalogItemId`, and `orders` consuming `buyer-context@1`, optional `price-resolver@1`, and optional `inventory@1`. `products` and `inventory` declare hard `requires: ['catalog']` rather than `enhances`; optional capabilities are expressed through consumed ports. `createM8Composition()` checks for a single active price resolver before activation and before the server listens, failing with `AMBIGUOUS_PRICE_RESOLVER`. See [`m8.md`](./m8.md) for the complete graph and route/permission tables.
 
+M14 (on the unmerged `task/engine-capabilities` branch) adds two more optional modules to the same composition: experimental `notifications` (principal-scoped in-app records) and `payments` (provider-agnostic payment intents and verified webhook service). Both are disabled by default, have no hard dependencies, and are enabled through `modules.notifications.enabled` and `modules.payments.enabled`. See ADRs [0015](./architecture/adr/0015-reusable-engine-capabilities.md) and [0016](./architecture/adr/0016-generic-payments-and-verified-webhooks.md).
+
 ## Activation lifecycle
 
 1. Validate the module configuration map.

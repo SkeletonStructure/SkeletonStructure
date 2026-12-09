@@ -4,7 +4,7 @@ Record important decisions in ADR style. Do not turn temporary implementation ch
 
 ## Authority and status
 
-- `docs/architecture/adr/0001`–`0014` are accepted implementation ADRs; ADRs 0008–0012 (PR #7), ADR 0013 (PR #9), and ADR 0014 (PR #24) are included in the post-`v0.1.0` baseline without changing the historical `v0.1.0` record.
+- `docs/architecture/adr/0001`–`0016` are accepted implementation ADRs; ADRs 0008–0012 (PR #7), ADR 0013 (PR #9), and ADR 0014 (PR #24) are included in the post-`v0.1.0` baseline without changing the historical `v0.1.0` record. ADRs 0015–0016 record M14's additive engine capabilities and payment boundary.
 - `SkeletonStructure-blueprint/ARCHITECTURE_BLUEPRINT.md` records approved bootstrap decisions D-01–D-14. It lives outside this repository, has not been imported into `docs/architecture/`, predates implementation, and contains stale status text. If it is unavailable, use `docs/architecture/README.md` and the accepted ADRs as the in-repo record.
 - Release scope narrowed after blueprint approval: M9b was deferred. No detailed ADR records that change.
 - Future significant decisions need their own ADR and human approval.
@@ -55,7 +55,7 @@ Never mark a decision superseded merely because an implementation detail evolved
 - **Decision:** Core owns one Fastify instance, request IDs, permission guard, envelope/error handling, health, public config allowlist, and generated OpenAPI. Routes/handlers come from the activation report.
 - **Reasoning:** Uniform contract and centralized security enforcement.
 - **Consequences:** Internal surfaces must stay out of public OpenAPI; startup validation rejects ambiguous or undeclared routes/permissions.
-- **Status:** Accepted. Note: the ADR's statement that OpenAPI contains only `/v1/config/public` was true at M5 and is stale; current artifact has 21 operations.
+- **Status:** Accepted. Note: the ADR's statement that OpenAPI contains only `/v1/config/public` was true at M5 and is stale; the current artifact has 28 operations across 20 paths.
 
 ## ADR 0003 — Opaque sessions and authorization
 
@@ -95,7 +95,7 @@ Never mark a decision superseded merely because an implementation detail evolved
 - **Decision:** Keep cart in `apps/demo-ecommerce/modules/cart`; no `packages/module-cart`; no shared contract changes. Checkout stops at order confirmation; payment is deferred.
 - **Reasoning:** Prove the foundation without prematurely generalizing a demo concern.
 - **Consequences:** Cart routes/types must stay app-local; a future payment capability can key attempts to order id and idempotency key.
-- **Status:** Accepted.
+- **Status:** Accepted. The payment-deferral portion is amended by ADR 0016 (2026-12-08); the demo-local cart decision remains in force and the demo still does not adopt payments.
 
 ## Release-scope decision — M9b deferred
 
@@ -144,3 +144,19 @@ Never mark a decision superseded merely because an implementation detail evolved
 - **Reasoning:** Keep backups as operator actions, make unsafe targets/compatibility fail closed, and document only the actually tested PostgreSQL 16↔16 combination.
 - **Consequences:** Operators get a tested logical backup/restore path, but no scheduling, cloud storage, PITR/WAL archiving, deployment manifests, or runtime integration. Archive+manifest publication is not atomic across two files; verification rejects incomplete pairs. Restore requires an empty target and post-restore privilege grants.
 - **Status:** Accepted and merged on `main` through PR #24 at `9e6401e`; included in the post-`v0.1.0` baseline without changing the historical `v0.1.0` tag. No earlier ADR is superseded.
+
+## M14 reusable engine capabilities (unmerged at snapshot)
+
+- **Context:** Applications repeatedly needed durable jobs, outbound email, object storage, and in-app notifications, and the audit action vocabulary was closed. The frozen public contract and migration baseline had to remain intact.
+- **Decision:** ADR 0015 places jobs, canonical email adapters, and object storage in `@skeletonstructure/core` subpaths, adds notifications as a separate experimental module, and accepts namespaced audit actions. Workers are optional and application-started; no shared upload/download or job HTTP surface is added. No SMTP or provider SDK dependency is introduced.
+- **Reasoning:** Reuse infrastructure without coupling core to concrete modules, keep security-sensitive behavior tested once, and preserve the existing public API and default behavior.
+- **Consequences:** Jobs are at-least-once and handlers must be idempotent. Local storage is single-host with two-file publication. Email relay endpoints and headers remain application-supplied. Notifications are principal-scoped in-app records with trusted-service creation. Audit remains append-only without query/export or retention automation.
+- **Status:** Accepted on the unmerged M14 branch `task/engine-capabilities` at snapshot date 2026-12-08; committed and pushed, but not merged. No earlier ADR is superseded.
+
+## M14 generic payments (unmerged at snapshot)
+
+- **Context:** ADR 0007 deferred payment, but applications need a provider-agnostic payment attempt and verified provider events without making the foundation own orders, card data, refunds, or a processor SDK.
+- **Decision:** ADR 0016 adds an experimental `module-payments` with owner-scoped idempotent intents, read/list/cancel, an application-supplied provider port, and a signature-verified `handleWebhook()` service method. Applications own the public webhook route and raw-body capture. Refunds and order-status mutation are out of scope.
+- **Reasoning:** Keep payment domain logic optional and reviewable, avoid a default network/provider dependency, and make raw-body signature verification explicit.
+- **Consequences:** Provider/database operations are not one distributed transaction. Terminal states cannot be regressed by late webhooks. Applications remain responsible for checkout, reconciliation, compliance, refunds, and fulfillment.
+- **Status:** Accepted on the unmerged M14 branch `task/engine-capabilities` at snapshot date 2026-12-08; committed and pushed, but not merged. It amends ADR 0007's payment deferral only; the cart decision remains accepted.

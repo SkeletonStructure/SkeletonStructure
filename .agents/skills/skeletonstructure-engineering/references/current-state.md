@@ -2,9 +2,9 @@
 
 This is a lightweight, dated snapshot of the SkeletonStructure foundation. It exists so a new session can orient quickly without reconstructing history. It is derived from the implementation; if it conflicts with current code, manifests, generated artifacts, tests, or CI, the repository wins.
 
-Snapshot date: **2026-12-07**
+Snapshot date: **2026-12-08**
 Released baseline: **v0.2.0** (annotated tag `v0.2.0`); compatibility baseline: **v0.1.0** (`9d665ff3462cfc3b4f7adb7f96a2b95974f7ffff`)
-Verified on 2026-12-07: GitHub `main` is `6d8e60e490f5db140674e685841e9444919d36c8` (includes PR #24's merge `9e6401e8a23129cd6294d0205a6afeeae621b5eb` and follow-up Dependabot merges #21–#23). M13 PR1 (#17) merged as `46a0fa9c0cf3c70130f9b3dd16f43ced46ba5f14`, PR2 (#18) as `7d86783f817511b28669ba4961835884030014f0`, PR3 (#19) as `9e4c94041d463fa047c745830a7beae8fd61d140`, and PR4 (#24) merged as `9e6401e8a23129cd6294d0205a6afeeae621b5eb`. M11, M12, and the M13 production-operations work (backup/recovery utility, deployment/observability guidance, and readiness assessment) are on `main`. `v0.1.0` remains the historical compatibility baseline. Historical refs `docs/skill-continuity-pr-workflow` at `557406bb7776b6e6ef5a7bd86ddc90bbe884ee49` and local QA `1111`/`dde23ba59df044ce766932ceeeeded5a8c6b2f05` remain preserved.
+Verified on 2026-12-08: GitHub `main` is `58b604d091398760cd5ef53acdebc89494a1d3ac`; the unmerged `task/engine-capabilities` branch adds M14 reusable engine capabilities. M13 PR1 (#17) merged as `46a0fa9c0cf3c70130f9b3dd16f43ced46ba5f14`, PR2 (#18) as `7d86783f817511b28669ba4961835884030014f0`, PR3 (#19) as `9e4c94041d463fa047c745830a7beae8fd61d140`, and PR4 (#24) merged as `9e6401e8a23129cd6294d0205a6afeeae621b5eb`. M11, M12, and the M13 production-operations work (backup/recovery utility, deployment/observability guidance, and readiness assessment) are on `main`. `v0.1.0` remains the historical compatibility baseline. Historical refs `docs/skill-continuity-pr-workflow` at `557406bb7776b6e6ef5a7bd86ddc90bbe884ee49` and local QA `1111`/`dde23ba59df044ce766932ceeeeded5a8c6b2f05` remain preserved.
 
 ## Refresh before relying on this snapshot
 
@@ -25,10 +25,12 @@ Then verify the relevant implementation directly. For a capability inventory, st
 - M11 security and operational hardening is merged through PR #7: governance cleanup, shared rate-limit storage seam, persistent audit events, structured logging, graceful shutdown, and failure-path regressions.
 - M12 application runtime work is merged on `main` through PR #9: shared startup/migration helpers, `templates/basic-app`, opt-in migration readiness, and ADR 0013.
 - M13 PR1–PR4 are merged: config URL/CORS validation at load, unused `SESSION_SECRET` removal, hash-gap migration reconciliation with a real `v0.1.0 → v0.2.0` upgrade regression, and the operator-only backup/recovery CLI with deployment/observability/readiness documentation (PR #24).
-- `v0.2.0` is the current release; `v0.1.0` remains the frozen compatibility and migration baseline.
+- M14 (on the unmerged `task/engine-capabilities` branch) adds ADR 0015 reusable engine capabilities: PostgreSQL-backed at-least-once jobs and an optional in-process worker under `@skeletonstructure/core/jobs`, canonical email adapters under `@skeletonstructure/core/email` (console, memory, explicit HTTP relay; no SMTP dependency), object-storage adapters under `@skeletonstructure/core/storage` (memory/local; no shared upload routes), an experimental principal-scoped notifications module, namespaced audit actions, and optional worker startup/shutdown in `startApplication()`.
+- M14 also adds ADR 0016 generic payments: an experimental `module-payments` with owner-scoped idempotent payment intents, read/list/cancel, an application-supplied provider port, and HMAC-SHA256 signature-verified `handleWebhook()` for application-owned webhook routes. Refunds and order-status mutation remain out of scope. ADR 0007's payment deferral is amended; its demo-local cart decision remains accepted.
+- `v0.2.0` is the current release; `v0.1.0` remains the frozen compatibility and migration baseline. The new capabilities are additive and have no release tag of their own.
 - The active `protect-main` ruleset still enforces PR-only changes, deletion protection, and non-fast-forward protection, but requires zero status checks and zero approvals. No independent second maintainer is verified; PR #7 and PR #9 had no approving review.
 - M1–M10, M9a, and the `v0.1.0` release are complete. M9b restaurant demo is **planned/deferred**, not started.
-- Six shared modules exist: `users`, `auth`, `catalog`, `products`, `inventory`, `orders`. The demo cart is app-local.
+- Eight shared modules exist: `users`, `auth`, `catalog`, `products`, `inventory`, `orders`, `notifications`, `payments`. The demo cart is app-local; the demo does not adopt notifications or payments.
 - The public SDK is workspace/source distributed; it is not published to npm.
 - The project is an early foundation and is **not** production-ready beyond the tested scope. `v0.2.0` does not remove the need for independent review, monitoring, or operator hardening.
 - No Orgo implementation or reference was found. The local bookstore workspace is the concrete dependent-application example, but it is not upstream-documented.

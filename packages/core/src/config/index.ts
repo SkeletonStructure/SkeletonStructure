@@ -33,4 +33,5 @@ export {
   EMAIL_DRIVERS,
   LOG_FORMATS,
   LOG_LEVELS,
+  STORAGE_DRIVERS,
 } from './schema.js';

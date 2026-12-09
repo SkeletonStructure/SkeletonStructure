@@ -9,7 +9,9 @@ export {
   type AuditMetadataValue,
   type AuditOutcome,
   type AuditSink,
+  type BuiltInAuditAction,
   createDatabaseAuditSink,
+  type NamespacedAuditAction,
 } from './audit.js';
 export { DATABASE_ERROR_CODES, DatabaseError, type DatabaseErrorCode } from './errors.js';
 export {
@@ -28,7 +30,7 @@ export {
 } from './migration-readiness.js';
 export { defaultMigrationsFolder } from './migrations.js';
 export { createPostgresDatabase, type PostgresDatabaseDependencies } from './postgres.js';
-export { auditEvents } from './schema.js';
+export { auditEvents, jobs } from './schema.js';
 export type {
   Database,
   DatabaseConfig,
