@@ -42,6 +42,8 @@ This is the release record for `v0.3.0`. The historical first-release record rem
 - [x] `pnpm audit --audit-level=high` — 8 pre-existing dev/transitive `cross-spawn` advisories (5 moderate, 2 high, 1 critical); recorded as a known caveat, not a passing gate.
 - [x] GitHub PR checks and post-merge runs were verified before tag publication.
 
+Post-release note (2026-12-10): the audit caveat above was resolved after publication with two targeted root `pnpm.overrides` (`@esbuild-kit/core-utils>esbuild` and `archiver-utils>glob`). Both the full and production audits now report no known vulnerabilities. This checklist preserves the release-time state; see [`../quality-assurance.md`](../quality-assurance.md#post-release-dependency-audit-resolution-2026-12-10) and [`../security/checklist.md`](../security/checklist.md) for the remediation evidence.
+
 ## Database and compatibility
 
 - [x] The `v0.1.0` migration files remain byte-for-byte pinned by `docs/compatibility/v0.1.0-migrations.json`.
