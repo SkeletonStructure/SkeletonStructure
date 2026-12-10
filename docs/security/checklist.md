@@ -13,7 +13,7 @@ Release candidate reviewed: `a5fb7c3575cfafdfb454b6fc5df0db81efd5ce91` and later
 
 The repository owner supplied this sign-off directly. It is recorded as the v0.1.0 release decision. Because the reviewer is the owner rather than a separately identified second maintainer, the blueprint's independent-maintainer criterion is documented as an owner self-review limitation in the release notes rather than claimed as independently verified.
 
-> The tables and sign-off below are the historical v0.1.0 review record. M11 and M12 are included in `v0.2.0` and summarized at the end; they do not retroactively change the `v0.1.0` release decision or claim an independent review.
+> The tables and sign-off below are the historical v0.1.0 review record. M11 and M12 are included in `v0.2.0`; M13 and M14 are included in `v0.3.0`. They are summarized at the end and do not retroactively change the `v0.1.0` release decision or claim an independent review.
 
 ## Threat model review
 
@@ -65,7 +65,7 @@ Severity: 5 moderate | 2 high | 1 critical
 
 All findings are in the existing transitive development/test chain `testcontainers > archiver > archiver-utils > glob > foreground-child > cross-spawn` (advisories `GHSA-m6qr-m48x-3xhh` and `GHSA-w3gc-668g-rf8f`). The same `cross-spawn@7.0.6` is present on the previous `main`; this work did not introduce it. `pnpm audit --prod --audit-level=high` reports no known vulnerabilities.
 
-The M13 PR4 `verify` check failed at the `pnpm audit --audit-level=high` step for this reason; its other steps passed. Post-merge `CI` at `6d8e60e` also fails at that step. Updating the dev/transitive dependency or deliberately changing the audit policy is a separate task; do not describe the full audit gate as passing.
+The M13 PR4 `verify` check failed at the `pnpm audit --audit-level=high` step for this reason; its other steps passed. Post-merge `CI` at `6d8e60e` also failed at that step. M14 PR #26 and the `v0.3.0` release preparation reproduce the same pre-existing dev/transitive-only condition; `pnpm audit --prod --audit-level=high` remains clean. Updating the dev/transitive dependency or deliberately changing the audit policy is a separate task; do not describe the full audit gate as passing.
 
 ## Secret scanning
 
@@ -132,9 +132,19 @@ M12 merged through PR #9 and is included in `v0.2.0`, but it is not part of the 
 
 The application remains responsible for listing every applied migration folder. The check proves recorded hash presence, not schema correctness, and custom migration runners must write `drizzle.__drizzle_migrations` to be recognized. See [ADR 0013](../architecture/adr/0013-application-runtime-and-migration-readiness.md).
 
-## M14 engine capabilities (unmerged)
+## M13 additions included in v0.3.0
 
-M14 (on `task/engine-capabilities`) adds ADRs 0015–0016. These additions are not released, merged, or independently reviewed; the `v0.1.0` and `v0.2.0` records above remain historical.
+M13 merged through PRs #17–#19 and #24. It is not part of the historical `v0.1.0` or `v0.2.0` review and has no new independent sign-off. Its security-relevant changes are fail-closed migration reconciliation and an operator-only backup/restore CLI:
+
+- `database.migrate()` verifies expected journal hashes, applies skipped migrations in order, and fails with `DATABASE_MIGRATION_FAILED` instead of reporting success while tables are missing.
+- The backup CLI reads credentials from the environment only, redacts child-process failures, publishes archive and manifest without overwriting existing files, verifies the archive before publication, refuses source==target and non-empty targets, and rejects PostgreSQL client/server major mismatches. It is not imported by the runtime.
+- Restore uses `--single-transaction --no-owner --no-privileges` and does not drop, recreate, or overwrite objects. Ownership and privileges must be granted afterward.
+
+Backup/restore is tested only with matching PostgreSQL 16 client and server tools. See [ADR 0014](../architecture/adr/0014-backup-restore-operator-boundary.md) and [`operations/backup-recovery.md`](../operations/backup-recovery.md).
+
+## M14 engine capabilities included in v0.3.0
+
+M14 merged through PR #26 and adds ADRs 0015–0016. These additions are included in `v0.3.0` but have no independent security review; the `v0.1.0` and `v0.2.0` records above remain historical.
 
 | Area                  | Implemented control                                                                                                                                                                                                                                                                                        | Residual risk or owner action                                                                                                                                                                                                                                                                    |
 | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |

@@ -148,9 +148,9 @@ PR #24 was merged at 2026-12-07T09:35:20Z as `9e6401e8a23129cd6294d0205a6afeeae6
 
 This is a repository-wide gate issue, not a regression introduced by M13 PR4. Until the dev/transitive dependency is updated or the audit policy is changed deliberately, `verify` remains red on `main` even though production dependencies audit clean.
 
-## M14 engine capabilities verification (unmerged)
+## M14 engine capabilities verification (included in v0.3.0)
 
-Local verification on `task/engine-capabilities` on 2026-12-08, with all changes on the unmerged branch:
+Local verification on `task/engine-capabilities` on 2026-12-08, before merge:
 
 - `pnpm install --frozen-lockfile` reported the lockfile up to date.
 - `pnpm typecheck` passed, as did the separate SDK/example TypeScript build.
@@ -163,9 +163,9 @@ Local verification on `task/engine-capabilities` on 2026-12-08, with all changes
 - `pnpm config:docs` regenerated `docs/config/reference.md`; repeated generation produced an identical SHA-256 (`d04d0af0…`), confirming no generator drift. The file is committed as part of this branch because the new config fields belong to the M14 change.
 - `pnpm audit --prod --audit-level=high` was clean. The full `pnpm audit --audit-level=high` remains red from the pre-existing eight dev/transitive advisories described above.
 
-These are local results for the unmerged branch, not release evidence.
+These were pre-merge branch results; `v0.3.0` release evidence is recorded below.
 
-### M14 PR #26 CI (2026-12-09)
+### M14 PR #26 CI and merge (2026-12-09)
 
 `gh pr checks 26` reported:
 
@@ -175,7 +175,18 @@ These are local results for the unmerged branch, not release evidence.
 - `demo-ecommerce-e2e` — pass.
 - `verify` — fail only at the dependency audit step. Every preceding step passed: install, type-check, SDK/example type-check, lint, OpenAPI, SDK, demo artifacts, unit, integration, contract, regression, migration smoke, demo build, and config-reference drift. The audit step reported the same eight pre-existing dev/transitive `cross-spawn` advisories described above; production dependencies audit clean.
 
-No M14-specific CI step failed. The `verify` job is red because the repository-wide audit gate is already red on `main` for the same pre-existing advisories.
+No M14-specific CI step failed. The `verify` job is red because the repository-wide audit gate is already red on `main` for the same pre-existing advisories. PR #26 was merged at 2026-12-09T05:33:18Z as `0c316061e469e66f8c49631690df4e504a44971c`. The GitHub API recorded no approving review, matching the repository-wide review gap; the Admin review is a human statement, not a GitHub approval event.
+
+## v0.3.0 release verification
+
+Release preparation on `release/v0.3.0`, based on merged `main` at `0c31606`, repeated the full gate on 2026-12-10:
+
+- `pnpm install --frozen-lockfile`, `pnpm typecheck`, and `pnpm lint` (377 files) passed.
+- Unit: 27 files / 189 tests; integration: 20 files / 83 tests; contract: 5 files / 16 tests; regression: 10 files / 31 tests; `pnpm test`: 62 files / 319 tests.
+- `pnpm test:migration-smoke` passed (1 file / 1 test).
+- `pnpm openapi:check`, `pnpm sdk:check`, demo OpenAPI/client checks, and `pnpm config:docs` produced no uncommitted drift. The generated OpenAPI artifact contains 28 operations across 20 paths.
+- `pnpm demo:ecommerce:verify` passed 8 integration tests plus 1 Playwright browser happy path; the demo production build passed.
+- `pnpm audit --prod --audit-level=high` was clean. `pnpm audit --audit-level=high` still reported the same eight pre-existing dev/transitive advisories (5 moderate, 2 high, 1 critical) from the `cross-spawn` chain described above; this remains the only red `verify` step and is recorded as a known caveat in the release notes.
 
 ## CI behavior
 
@@ -198,7 +209,7 @@ New CodeQL findings must be triaged before merge: fix them or record a written j
 
 ## Compatibility strategy
 
-Compatibility is checked without adding a second demonstration application. The `v0.2.0` release preserves these `v0.1.0` baselines; only OpenAPI `info.version` metadata was bumped.
+Compatibility is checked without adding a second demonstration application. The `v0.1.0` baselines remain frozen for every later release. `v0.2.0` changed only OpenAPI `info.version` metadata; `v0.3.0` keeps every prior operation and adds opt-in notification/payment operations, so the new artifact contains 28 operations across 20 paths instead of 21 across 14.
 
 1. **Public API:** the committed OpenAPI artifact and regression tests fail on internal route exposure or loss of the `/v1` boundary. `docs/compatibility/v0.1.0-operations.json` freezes the v0.1.0 paths, operations, required parameters/body fields, and response codes. An intentional breaking change must update the artifact deliberately or add an entry to `docs/compatibility/v0.1.0-allowlist.json`. The allowlist is a JSON array of operation keys in the form `/v1/path:method` (for example, `/v1/orders:get`); a bare path key such as `/v1/orders` permits the removal of that path and all its operations. New operations are not treated as v0.1.0 breaks; response body schemas are not frozen by the operation snapshot.
 2. **SDK:** generated type checks and contract tests fail on drift. `tests/regression/sdk-runtime.regression.test.ts` runs the real SDK client against a real Fastify server through an in-process fetch adapter, covering success and error envelopes.

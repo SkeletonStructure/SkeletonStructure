@@ -1,6 +1,6 @@
 # Roadmap and current status
 
-Snapshot updated 2026-12-08 from the repository, git history, GitHub API, and sibling workspaces. GitHub/API facts in this file cannot be proven from repository files alone; re-query GitHub before relying on them. Re-verify remote refs before acting; local tracking refs may be stale.
+Snapshot updated 2026-12-10 from the repository, git history, GitHub API, and sibling workspaces. GitHub/API facts in this file cannot be proven from repository files alone; re-query GitHub before relying on them. Re-verify remote refs before acting; local tracking refs may be stale.
 
 ## Verified completed milestones
 
@@ -17,7 +17,7 @@ Snapshot updated 2026-12-08 from the repository, git history, GitHub API, and si
 | M9a demo            | `be76283`                                             | Vite storefront, separate Fastify API, app-local cart/migration, seeded user/products, checkout to confirmation, order history, generated demo artifacts, Playwright E2E, ADR 0007. |
 | M10 release         | `a5fb7c3`, `d37d01b`, `d09987b`, `1e04788`, `9d665ff` | Release docs, threat model, security/release checklists, CHANGELOG, VERSION/package alignment, release notes, owner sign-off, GitHub release.                                       |
 
-Tags: annotated `v0.1.0` → `9d665ff3462cfc3b4f7adb7f96a2b95974f7ffff`; annotated `v0.2.0` → merged release commit on `main` (M11/M12 included). The `v0.1.0` compatibility baseline remains frozen.
+Tags: annotated `v0.1.0` → `9d665ff3462cfc3b4f7adb7f96a2b95974f7ffff`; annotated `v0.2.0` → merged release commit on `main` (M11/M12 included); annotated `v0.3.0` → merged release commit on `main` (M13/M14 included). The `v0.1.0` compatibility baseline remains frozen.
 
 ## Post-release hardening
 
@@ -81,9 +81,9 @@ PR #24 is merged on `main`. It added:
 
 No cloud backup, scheduling, PITR, deployment manifests, hosting platform, metrics/tracing stack, public API/SDK/OpenAPI change, migration redesign, or new runtime dependency was included.
 
-## M14 reusable engine capabilities (unmerged)
+## M14 reusable engine capabilities (merged, v0.3.0)
 
-Prepared on `task/engine-capabilities` from GitHub `main` at `58b604d091398760cd5ef53acdebc89494a1d3ac`. M14 is committed and pushed on `task/engine-capabilities` and opened as PR #26; it is not merged or released. On 2026-12-09, CodeQL, both Analyze jobs, and demo E2E passed; `verify` passed every step except the pre-existing dependency audit. No M14-specific CI step failed.
+Prepared on `task/engine-capabilities` from GitHub `main` at `58b604d091398760cd5ef53acdebc89494a1d3ac` and merged through PR #26 as `0c316061e469e66f8c49631690df4e504a44971c` on 2026-12-09. M14 is included in `v0.3.0`. On 2026-12-09, CodeQL, both Analyze jobs, and demo E2E passed; `verify` passed every step except the pre-existing dependency audit. No M14-specific CI step failed.
 
 | Workstream    | Scope                                                                                                                                                                                                |
 | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -94,16 +94,16 @@ Prepared on `task/engine-capabilities` from GitHub `main` at `58b604d091398760cd
 | Notifications | Optional experimental module with principal-scoped list/read/read-all, dedupe, cursor pagination, and migration.                                                                                     |
 | Payments      | Optional experimental module with owner-scoped idempotent intents, read/list/cancel, application-supplied provider port, and HMAC-SHA256 webhook verification; no refunds; ADR 0016 amends ADR 0007. |
 
-New public notification and payment routes required regenerated OpenAPI and SDK artifacts; tests and generated config documentation were updated. No release tag exists for this work until it is committed and merged.
+New public notification and payment routes required regenerated OpenAPI and SDK artifacts; tests and generated config documentation were updated. The work is merged and has no tag of its own; it is included in `v0.3.0`.
 
 ## Current development state
 
 - M11 security/operational hardening, PR #8 documentation cleanup, PR #10 documentation reconciliation, and M12 application runtime work are included in the `v0.2.0` release.
 - ADR 0013 records M12's boundary; the template is a minimal starter, not a production deployment manifest.
-- M13 PR1–PR4 are merged on `main` (including PR #24, the production-operations/backup work).
-- M14 reusable engine capabilities (ADR 0015) and generic payments (ADR 0016) exist only on the unmerged `task/engine-capabilities` branch and PR #26 at snapshot date 2026-12-09.
-- The foundation is in post-release maintenance/QA hardening; `v0.1.0` remains the frozen compatibility baseline and `v0.2.0` is the current release.
-- GitHub `main` was verified on 2026-12-08 as `58b604d091398760cd5ef53acdebc89494a1d3ac`; local tracking refs may still be stale. Do not reset from an unverified ref.
+- M13 PR1–PR4 are merged on `main` (including PR #24, the production-operations/backup work) and included in `v0.3.0`.
+- M14 reusable engine capabilities (ADR 0015) and generic payments (ADR 0016) are merged through PR #26 as `0c31606` and included in `v0.3.0`.
+- The foundation is in post-release maintenance/QA hardening; `v0.1.0` remains the frozen compatibility baseline, `v0.2.0` is the previous release, and `v0.3.0` is the current release.
+- GitHub `main` was verified on 2026-12-10 as `0c316061e469e66f8c49631690df4e504a44971c`; local tracking refs may still be stale. Do not reset from an unverified ref.
 - The pre-M11 `main` CI run `45969317303` failed in lint/format; M11.1 fixed those eight errors, PR #7 checks passed, and post-merge runs at `b399a21` passed.
 - All five CodeQL alerts are now marked `fixed` by GitHub, including #4/#5 (`js/missing-rate-limiting`) at 2026-11-27T11:05:45Z. No alert was dismissed.
 - The current `protect-main` ruleset enforces deletion/non-fast-forward and PR-only changes, but has zero required status checks and zero required approvals; CODEOWNERS review is disabled in that ruleset.
@@ -131,7 +131,7 @@ From release notes, blueprint, ADRs, and QA docs:
 - Real required status checks/approvals and a second maintainer.
 - CodeQL alert triage: all five alerts are now `fixed`; #4/#5 were closed by GitHub after the merge with no dismissal. Re-query before any annotation and record fresh evidence if a future scan reopens them.
 - Provider-specific email integrations (the generic HTTP relay exists; deliverability, bounce handling, and provider credentials remain application work); per-account limits, CAPTCHA, and MFA. Shared limiter storage exists in M11, but an application still must inject the Redis client.
-- Refunds, provider-specific reconciliation, fulfillment, and inventory release. Generic payment intents and cancellation exist in M14; they still require an application-supplied provider and webhook route.
+- Refunds, provider-specific reconciliation, fulfillment, and inventory release. Generic payment intents and cancellation exist in `v0.3.0`; they still require an application-supplied provider and webhook route.
 - Guest checkout. Persistent audit logging exists in M11; audit retention/export procedures and stronger tamper evidence remain future work.
 - Multi-tenancy, additional database engines, npm publication.
 - Non-provider secret patterns and a dedicated CI secret scanner.
@@ -152,5 +152,5 @@ From release notes, blueprint, ADRs, and QA docs:
 - Why the independent-maintainer M10 criterion was waived is not recorded beyond the owner self-review limitation.
 - Why M9b was deferred despite the blueprint's MVP definition of done is not recorded in detail.
 - Provenance/checksum linking `Skeleton-0.1.0.zip` to one exact commit is not documented.
-- ADRs 0015/0016 record M14 jobs/email/storage/notifications/payments decisions on the unmerged branch; multi-tenancy still has no accepted ADR.
+- ADRs 0015/0016 record M14 jobs/email/storage/notifications/payments decisions, now merged and included in `v0.3.0`; multi-tenancy still has no accepted ADR.
 - `templates/basic-app` is present on `main` after PR #9; it is a minimal starter and still has no production deployment example.

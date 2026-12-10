@@ -4,14 +4,14 @@ Use this as a checklist before claiming a capability or starting work.
 
 ## Product and release scope
 
-- `v0.2.0` is the current usable release, **not** production-ready beyond tested scope; `v0.1.0` remains the frozen compatibility baseline.
+- `v0.3.0` is the current usable release, **not** production-ready beyond tested scope; `v0.2.0` is the previous release and `v0.1.0` remains the frozen compatibility baseline.
 - M9b restaurant demo is deferred, not implemented or started.
-- M14 engine capabilities (jobs, email, storage, notifications, generic payment intents) exist only in the unmerged `task/engine-capabilities` branch; do not claim they are released or merged.
+- M14 engine capabilities (jobs, email, storage, notifications, generic payment intents) are merged through PR #26 and included in `v0.3.0`; `v0.3.0` still has no independent security review.
 - Guest checkout, refunds, fulfillment, inventory release, MFA, OAuth, CAPTCHA, per-account limits, provider-specific email integration, shared file upload/download routes, multi-tenancy, and extra database engines remain absent.
 - M11, included in `v0.2.0`, adds persistent audit events and shared rate-limit storage; the historical `v0.1.0` tag does not. Shared Redis requires an application-injected client; no Redis dependency or default service is bundled. The memory limiter caps keys at 5,000 with LRU eviction and reclaims keys on reuse or close, not by periodic sweep; it remains a single-process default.
 - CSRF and rate-limit audit failures precede authentication and normally have no `actorId`; the request ID is the reliable correlation key.
 - No npm publication; all packages/apps are private.
-- M13 PR1–PR4 are merged on `main` (including PR #24 backup/recovery and production-operations documentation).
+- M13 PR1–PR4 are merged on `main` (including PR #24 backup/recovery and production-operations documentation) and included in `v0.3.0`.
 - No production deployment manifests or documented fork-upgrade procedure. Deployment guidance exists; manifests, hosting, Kubernetes, and provider integration do not.
 - No metrics endpoint, distributed tracing, bundled dashboards, log shipper, or alert rules.
 - Backups are logical dumps only. No scheduling, cloud storage, retention automation, encryption-at-rest management, WAL archiving, continuous replication, or point-in-time recovery (PITR).
@@ -41,8 +41,8 @@ Use this as a checklist before claiming a capability or starting work.
 
 ## Repository/remote state
 
-- GitHub `main` was re-verified on 2026-12-07 as `6d8e60e490f5db140674e685841e9444919d36c8` (including PR #24 and follow-up Dependabot merges #21–#23). Local tracking refs can still lag. Always verify; do not reset based on an unverified ref. M11, M12, and M13 PR1–PR4 are on `main`.
-- `v0.1.0` points to `9d665ff`; `v0.2.0` is the annotated tag on the merged release commit and includes post-`v0.1.0` hardening.
+- GitHub `main` was re-verified on 2026-12-10 as `0c316061e469e66f8c49631690df4e504a44971c` (the PR #26 merge, including M13 PR1–PR4). Local tracking refs can still lag. Always verify; do not reset based on an unverified ref.
+- `v0.1.0` points to `9d665ff`; `v0.2.0` and `v0.3.0` are annotated tags on their merged release commits and include post-`v0.1.0` hardening.
 - GitHub canonical repo is `SkeletonStructure/SkeletonStructure`; old remote URL redirects.
 - `Skeleton-0.1.0.zip` provenance/checksum is not documented in repository docs.
 - Commit author display names vary; git metadata uses the same owner email. No distinct second maintainer is evidenced.

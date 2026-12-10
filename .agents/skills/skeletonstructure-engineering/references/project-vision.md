@@ -23,7 +23,7 @@ Verified from `README.md`, `CHANGELOG.md`, `docs/releases/v0.1.0.md`, and the gi
 - The SDK is source/workspace distributed; it is not published to npm.
 - The release is explicitly **not** claimed to be completely secure or production-ready beyond the tested scope.
 
-Absent by design in `v0.1.0`: payments, guest checkout, cancellations/refunds/stock release, MFA, OAuth, CAPTCHA, real SMTP/HTTP email, file uploads, webhooks, persistent audit logging, Redis/shared rate limiting, multi-tenancy, and additional database engines. M11 adds persistent audit events and shared rate-limit storage on `main` after that tag without changing the release record or adding a default Redis service.
+Absent by design in `v0.1.0`: payments, guest checkout, cancellations/refunds/stock release, MFA, OAuth, CAPTCHA, real SMTP/HTTP email, file uploads, webhooks, persistent audit logging, Redis/shared rate limiting, multi-tenancy, and additional database engines. Later releases add persistent audit events and shared rate-limit storage (`v0.2.0`), operator backup/restore and migration reconciliation (`v0.3.0`), and optional jobs/email/storage/notifications/generic payment intents (`v0.3.0`) without rewriting the historical `v0.1.0` record or adding a default Redis/SMTP/provider service.
 
 ## Guiding direction
 
@@ -64,7 +64,7 @@ The website/organization front door is a separate static repository. Backend wor
 
 ## Long-term direction, carefully stated
 
-The documented direction is to keep proving the foundation with independent demonstrations and to add only capabilities that are designed, ADR-recorded where significant, tested, and released. M9b is the next explicitly named demonstration, but it is **planned/deferred**, not complete. M11 follows that pattern for security infrastructure with ADRs 0008–0012 merged through PR #7, and M12 adds the runtime starter with ADR 0013. Payments, real email, per-account limits, and multi-tenancy remain future design work; shared rate-limit storage is accepted, implemented, and included in `v0.2.0`.
+The documented direction is to keep proving the foundation with independent demonstrations and to add only capabilities that are designed, ADR-recorded where significant, tested, and released. M9b is the next explicitly named demonstration, but it is **planned/deferred**, not complete. M11 follows that pattern for security infrastructure with ADRs 0008–0012 merged through PR #7, M12 adds the runtime starter with ADR 0013, and both are included in `v0.2.0`. M13 adds the operator backup boundary (ADR 0014), and M14 adds reusable engines plus generic payment intents/webhook verification (ADRs 0015–0016); both are included in `v0.3.0`. Provider-specific email delivery, per-account limits, refunds/fulfillment, stronger audit retention/tamper evidence, and multi-tenancy remain future design work.
 
 ## Historical note
 

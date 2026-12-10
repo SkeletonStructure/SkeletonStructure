@@ -1,5 +1,5 @@
 // Generated from openapi/demo-openapi.json. Do not edit.
-// Source SHA-256: 4110f6ebc9f5bc54008f542cc07d5fef4c39cdf6c5d48b9e205cb2abf82dbd02
+// Source SHA-256: 5d2de309a8c93cd1b52feac41b9d66bc81f68d2132f246a31efcc977cabec84c
 
 export interface DemoCartLine {
   readonly itemId: string;

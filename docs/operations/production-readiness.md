@@ -2,7 +2,7 @@
 
 This is a factual assessment of the backend foundation, not a production-readiness claim. It classifies what exists, what is partial, what the operator owns, and what is not supported. It should be updated when the implementation changes.
 
-Snapshot: **2026-12-08**. Released baseline: `v0.2.0`; compatibility baseline: `v0.1.0`. M14 engine-capability and payment additions described below exist only in the unmerged `task/engine-capabilities` branch and are not part of any release.
+Snapshot: **2026-12-10**. Released baseline: `v0.3.0`; compatibility baseline: `v0.1.0`. The M13 production-operations work and M14 engine-capability/payment additions described below are merged through PRs #17–#19, #24, and #26 and included in `v0.3.0`.
 
 ## Classification
 
@@ -19,11 +19,11 @@ Snapshot: **2026-12-08**. Released baseline: `v0.2.0`; compatibility baseline: `
 | Graceful shutdown                            | Implemented                        | Drains readiness, closes HTTP/resources/database once, bounded timeout, re-raises the original signal.                                                                                                              |
 | Audit events                                 | Implemented                        | Append-only `core_audit_events`, validated sink, transaction-bound identity events, readiness check, namespaced module actions.                                                                                     |
 | Audit tamper evidence and retention          | Operator responsibility            | Append-only triggers protect against ordinary roles, not superusers/schema owners. Retention, export, and stronger tamper evidence are not provided.                                                                |
-| Background jobs and worker                   | Implemented (M14, unmerged)        | `@skeletonstructure/core/jobs` PostgreSQL queue, bounded leases, retries, idempotency, expired-lease recovery, optional in-process worker. At-least-once; handlers must be idempotent; no jobs HTTP surface.        |
-| Email provider adapters                      | Implemented (M14, unmerged)        | Canonical core port with console, test-only memory, and explicit HTTP relay adapters. No SMTP dependency, default remote provider, or provider-specific deliverability handling.                                    |
-| Object storage engine                        | Implemented (M14, unmerged)        | Memory/local adapters with key, metadata, content-type, and size validation; hash-only local paths and temporary-file publication. No shared upload/download route; applications own authorization and quotas.      |
-| Notifications                                | Implemented (M14, unmerged)        | Experimental principal-scoped module with list/read/read-all, dedupe, and cursor pagination. Creation is a trusted in-process service API, not a public route.                                                      |
-| Payment intents and webhook verification     | Implemented (M14, unmerged)        | Experimental module with owner-scoped idempotent intents, read/list/cancel, application-supplied provider port, and HMAC-SHA256 webhook verification. No provider SDK, card data, refunds, or shared webhook route. |
+| Background jobs and worker                   | Implemented (v0.3.0)               | `@skeletonstructure/core/jobs` PostgreSQL queue, bounded leases, retries, idempotency, expired-lease recovery, optional in-process worker. At-least-once; handlers must be idempotent; no jobs HTTP surface.        |
+| Email provider adapters                      | Implemented (v0.3.0)               | Canonical core port with console, test-only memory, and explicit HTTP relay adapters. No SMTP dependency, default remote provider, or provider-specific deliverability handling.                                    |
+| Object storage engine                        | Implemented (v0.3.0)               | Memory/local adapters with key, metadata, content-type, and size validation; hash-only local paths and temporary-file publication. No shared upload/download route; applications own authorization and quotas.      |
+| Notifications                                | Implemented (v0.3.0)               | Experimental principal-scoped module with list/read/read-all, dedupe, and cursor pagination. Creation is a trusted in-process service API, not a public route.                                                      |
+| Payment intents and webhook verification     | Implemented (v0.3.0)               | Experimental module with owner-scoped idempotent intents, read/list/cancel, application-supplied provider port, and HMAC-SHA256 webhook verification. No provider SDK, card data, refunds, or shared webhook route. |
 | Rate limiting                                | Implemented                        | Memory default, optional injected Redis-compatible store, fail-closed storage errors.                                                                                                                               |
 | Per-account limits, MFA, OAuth, CAPTCHA      | Not supported                      | Not implemented.                                                                                                                                                                                                    |
 | Backup and restore utility                   | Implemented                        | `packages/backup` CLI: custom-format `pg_dump`, SHA-256 manifest, `pg_restore --list`, explicit empty-target `pg_restore`, real PostgreSQL integration test. Operator utility only; not imported by the runtime.    |
@@ -56,7 +56,7 @@ Verification results for a specific change belong in its pull request and QA rep
 - No production deployment manifests or hosting abstraction.
 - No metrics/tracing platform, bundled dashboards, or alert rules.
 - No MFA, OAuth, CAPTCHA, per-account limits, provider-specific email integration, shared file upload/download routes, refunds/fulfillment/inventory release, provider SDKs, or multi-tenancy.
-- M14 engine-capability work adds jobs, generic email/storage adapters, notifications, and payment intents/webhook verification. Jobs are at-least-once, local storage is single-host, and payment webhook routes/raw-body capture, providers, reconciliation, and compliance remain application responsibilities.
+- M13 and M14 are included in `v0.3.0`. M14 adds jobs, generic email/storage adapters, notifications, and payment intents/webhook verification. Jobs are at-least-once, local storage is single-host, and payment webhook routes/raw-body capture, providers, reconciliation, and compliance remain application responsibilities. Neither milestone has an independent security review.
 - Audit retention/export and tamper evidence beyond append-only triggers are operator responsibilities.
 - No independent maintainer review is evidenced in the repository.
 

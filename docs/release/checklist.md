@@ -2,7 +2,7 @@
 
 Use this checklist for the first GitHub release. Every item must be complete, explicitly waived by the repository owner, or moved to `docs/releases/v0.1.0.md` as a documented limitation before the tag is published.
 
-> **Post-v0.1.0 status:** M11 hardening merged through PR #7 and M12 application runtime work merged through PR #9 are included in `v0.2.0`. See [`checklist-v0.2.0.md`](./checklist-v0.2.0.md) and [`../releases/v0.2.0.md`](../releases/v0.2.0.md). This file remains the historical `v0.1.0` record.
+> **Post-v0.1.0 status:** M11/M12 are included in `v0.2.0`; M13 production operations and M14 reusable engine capabilities are included in `v0.3.0`. See [`checklist-v0.2.0.md`](./checklist-v0.2.0.md), [`checklist-v0.3.0.md`](./checklist-v0.3.0.md), [`../releases/v0.2.0.md`](../releases/v0.2.0.md), and [`../releases/v0.3.0.md`](../releases/v0.3.0.md). This file remains the historical `v0.1.0` record.
 
 ## Scope
 
