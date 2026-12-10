@@ -4,7 +4,9 @@ All notable changes are recorded here. The format is based on Keep a Changelog a
 
 ## [Unreleased]
 
-No unreleased changes are recorded.
+### Security
+
+- Cleared the repository's remaining dev/transitive dependency advisories with two targeted root `pnpm.overrides`: `@esbuild-kit/core-utils>esbuild` `0.25.12` (removes the pinned esbuild `~0.18.20` used by the drizzle-kit config loader) and `archiver-utils>glob` `15.0.3` (removes the vulnerable glob/minimatch/`foreground-child`/`cross-spawn` chain under Testcontainers' archiver). `pnpm audit --audit-level=high` and `pnpm audit --prod --audit-level=high` now both report no known vulnerabilities. Runtime dependencies are unchanged.
 
 ## [0.3.0] - 2026-12-10
 

@@ -188,6 +188,22 @@ Release preparation on `release/v0.3.0`, based on merged `main` at `0c31606`, re
 - `pnpm demo:ecommerce:verify` passed 8 integration tests plus 1 Playwright browser happy path; the demo production build passed.
 - `pnpm audit --prod --audit-level=high` was clean. `pnpm audit --audit-level=high` still reported the same eight pre-existing dev/transitive advisories (5 moderate, 2 high, 1 critical) from the `cross-spawn` chain described above; this remains the only red `verify` step and is recorded as a known caveat in the release notes.
 
+## Post-release dependency audit resolution (2026-12-10)
+
+After `v0.3.0`, the accepted dev/transitive advisories were remediated on `task/fix-dependency-advisories` with two targeted root `pnpm.overrides`; the audit policy was not relaxed:
+
+- `@esbuild-kit/core-utils>esbuild`: `0.25.12` — replaces the `~0.18.20` pin in drizzle-kit's config loader and clears `GHSA-67mh-4wv8-2f99`.
+- `archiver-utils>glob`: `15.0.3` — replaces glob `10.5.0` in the Testcontainers archive chain. Glob 15 resolves minimatch `11.0.12`, clearing `GHSA-g3hv-75wg-m249`, `GHSA-3g3m-2fjr-6pw4`, `GHSA-c859-jr93-m5j4`, `GHSA-c6wh-w8c3-cv3g`, and removing the `foreground-child > cross-spawn` path and its `GHSA-ghv9-86vm-4v8m`, `GHSA-m6qr-m48x-3xhh`, and `GHSA-w3gc-668g-rf8f` advisories.
+
+Fresh results on the branch:
+
+```text
+pnpm audit --audit-level=high       -> No known vulnerabilities found
+pnpm audit --prod --audit-level=high -> No known vulnerabilities found
+```
+
+Both affected packages are development/test transitives; application runtime dependencies are unchanged. Compatibility smokes exercised the overridden packages directly: `archiver-utils.file.expand()` globbing and `@esbuild-kit/core-utils` TypeScript transform both worked, and `drizzle-kit --version` ran. The full gate was re-run: install, typecheck, lint (377 files), unit 27/189, integration 20/83, contract 5/16, regression 10/31, migration smoke 1/1, full suite 62/319, OpenAPI/SDK/demo/config artifact checks, demo verification (8 integration + 1 Playwright E2E), and the demo production build. The dated M13/M14/v0.3.0 evidence above is preserved as historical record of the state at those releases.
+
 ## CI behavior
 
 `.github/workflows/ci.yml` runs on every pull request and on pushes to `main`. It fails the workflow if any required check fails. Actions are pinned to verified commit SHAs, permissions are limited to `contents: read`, and superseded runs are cancelled.

@@ -53,7 +53,7 @@ Use this as a checklist before claiming a capability or starting work.
 - CODEOWNERS is `* @MrUranium1`; a second write maintainer is not verified. Security sign-off is owner self-review.
 - All five CodeQL alerts are now `fixed`; #4/#5 were closed by GitHub after PR #7 with no dismissal. Re-query before any future annotation.
 - No dedicated CI secret scanner. Native secret scanning/push protection were recorded as enabled during v0.1.0, but current toggle values are not verifiable with the available API.
-- The previously observed dev/transitive advisories (`esbuild` via `drizzle-kit`; `testcontainers`/`cross-spawn` descendants) may still appear. `pnpm audit --audit-level=high` has reported only pre-existing findings; re-run it after dependency changes and report actual output.
+- The previously observed dev/transitive advisories (`esbuild` via `drizzle-kit`; `testcontainers`/`cross-spawn` descendants) were cleared on 2026-12-10 by root `pnpm.overrides` (`@esbuild-kit/core-utils>esbuild`, `archiver-utils>glob`). Both full and production audits report clean; re-run after dependency changes and report actual output. Overrides are load-bearing: removing them reintroduces the advisories unless the upstream packages update.
 - Alert evidence is recorded in `docs/quality-assurance.md` and `docs/security/github-governance.md`; re-query GitHub before relying on it.
 
 ## Architecture/implementation gotchas
