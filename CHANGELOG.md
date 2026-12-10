@@ -4,17 +4,22 @@ All notable changes are recorded here. The format is based on Keep a Changelog a
 
 ## [Unreleased]
 
+No unreleased changes are recorded.
+
+## [0.3.0] - 2026-12-10
+
+M13 production-operations work and M14 reusable engine capabilities were merged through PRs #17, #18, #19, #24, and #26 and are included in this release. The `v0.1.0` compatibility baseline remains frozen; `v0.2.0` is the previous release.
+
 ### Added
 
-- Gap-aware migration application in `@skeletonstructure/core`: after Drizzle runs, `database.migrate()` reconciles the expected journal hashes and applies migrations that Drizzle's latest-timestamp check skipped, recording them with a monotonic timestamp. A fresh-install no-op remains unchanged.
-- A real `v0.1.0 → v0.2.0` upgrade regression test that rebuilds the tagged baseline from the pinned files, seeds data, upgrades, and asserts schema, data/foreign-key integrity, readiness, application behavior, and the append-only audit triggers.
-- An operator-only `@skeletonstructure/backup` package with one CLI (`backup`, `verify`, `restore`), root `db:backup`, `db:backup:verify`, and `db:restore` scripts, custom-format `pg_dump` archives, SHA-256 manifests, `pg_restore --list` verification, temporary-file publication, and explicit empty-target restore safeguards.
-- A real PostgreSQL 16 backup/restore integration test covering archive and checksum verification, restore into a separate empty database, representative data and foreign-key integrity, corrupt/missing/mismatched artifacts, failed-backup cleanup, non-empty-target refusal, source==target refusal, and client/server major-version mismatch rejection.
+- M13 operator-only `@skeletonstructure/backup` package with one CLI (`backup`, `verify`, `restore`), root `db:backup`, `db:backup:verify`, and `db:restore` scripts, custom-format `pg_dump` archives, SHA-256 manifests, `pg_restore --list` verification, temporary-file publication, and explicit empty-target restore safeguards.
+- Real PostgreSQL 16 backup/restore integration test covering archive and checksum verification, restore into a separate empty database, representative data and foreign-key integrity, corrupt/missing/mismatched artifacts, failed-backup cleanup, non-empty-target refusal, source==target refusal, and client/server major-version mismatch rejection.
 - Production operations documentation: deployment readiness, backup/recovery, observability, and a factual production-readiness assessment. The backup utility is tested only with matching PostgreSQL 16 client and server tools.
 - ADR 0014 records the operator-only backup/restore boundary, fail-closed safety rules, tested PostgreSQL scope, alternatives, and documented limitations.
 - M14 reusable engine capabilities: `@skeletonstructure/core/jobs` with a PostgreSQL-backed queue, bounded leases, idempotency keys, retries, dead states, expired-lease recovery, and an optional in-process worker wired into `startApplication()` for post-listen start and pre-shutdown drain; `@skeletonstructure/core/email` with a canonical provider port and console, test-only memory, and explicit HTTP relay adapters; `@skeletonstructure/core/storage` with memory and local object-storage adapters; an experimental principal-scoped notifications module; namespaced audit actions; and ADR 0015.
 - M14 generic payments: an experimental `@skeletonstructure/module-payments` with owner-scoped idempotent payment intents, read/list/cancel, an application-supplied provider port, and HMAC-SHA256 signature-verified `handleWebhook()` for application-owned webhook routes; ADR 0016 amends ADR 0007's payment deferral while preserving the demo-local cart decision.
 - Additive config fields for `jobs.*`, `providers.email.*`, `providers.storage.*`, `modules.notifications.enabled`, and `modules.payments.*`, plus generated config-reference coverage.
+- A real `v0.1.0 → v0.2.0` upgrade regression test that rebuilds the tagged baseline from the pinned files, seeds data, upgrades, and asserts schema, data/foreign-key integrity, readiness, application behavior, and the append-only audit triggers.
 
 ### Changed
 
@@ -24,11 +29,12 @@ All notable changes are recorded here. The format is based on Keep a Changelog a
 
 ### Security
 
-- M14 adds no SMTP dependency, provider SDK, shared upload/download route, public payment webhook route, card-data storage, refund flow, order-status mutation, audit query/export, or release claim. Jobs are at-least-once; applications remain responsible for idempotent handlers, email deliverability, storage authorization and quotas, webhook raw-body capture, provider reconciliation, and compliance. M14 is unmerged and has no independent security review.
+- M14 adds no SMTP dependency, provider SDK, shared upload/download route, public payment webhook route, card-data storage, refund flow, order-status mutation, audit query/export, or release claim. Jobs are at-least-once; applications remain responsible for idempotent handlers, email deliverability, storage authorization and quotas, webhook raw-body capture, provider reconciliation, and compliance.
+- The backup utility uses env-only credentials, bounded/redacted child-process errors, fail-closed PostgreSQL 16 client/server version checks, and refuses unsafe restore targets.
 
 ### Fixed
 
-- Upgrading a `v0.1.0` database with `pnpm db:migrate` no longer reports "Database is up to date." while leaving `core_audit_events` uncreated; the core `0001` audit migration is now applied even though its journal timestamp predates the module migrations. If expected migrations remain unapplied, the command fails with `DATABASE_MIGRATION_FAILED` instead of reporting success.
+- Gap-aware migration application in `@skeletonstructure/core`: after Drizzle runs, `database.migrate()` reconciles the expected journal hashes and applies migrations that Drizzle's latest-timestamp check skipped, recording them with a monotonic timestamp. A fresh-install no-op remains unchanged. Upgrading a `v0.1.0` database no longer reports "Database is up to date." while leaving `core_audit_events` uncreated; if expected migrations remain unapplied, the command fails with `DATABASE_MIGRATION_FAILED` instead of reporting success.
 
 ## [0.2.0] - 2026-11-27
 

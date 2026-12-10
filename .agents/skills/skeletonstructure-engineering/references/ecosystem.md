@@ -7,7 +7,7 @@ Some items below are dated observations from sibling workspaces, archives, the w
 ## Foundation distribution
 
 - The implementation is the `SkeletonStructure/SkeletonStructure` monorepo; the git remote `Skeleton.git` redirects there.
-- All packages/apps are private and version `0.2.0`. The SDK and server are source/workspace distributed; there is no npm publication.
+- All packages/apps are private and version `0.3.0`. The SDK and server are source/workspace distributed; there is no npm publication.
 - A source archive `Skeleton-0.1.0.zip` exists outside the repository; provenance to one exact commit is not documented in repository docs.
 - The public documentation site is a separate static git repository. An older local `SkeletonStructure` snapshot is static and has no git history.
 - The sibling blueprint workspace is planning-only and stale; it is not an implementation repository.

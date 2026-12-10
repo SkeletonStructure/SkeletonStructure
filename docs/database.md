@@ -109,7 +109,7 @@ PostgreSQL triggers reject `UPDATE` and `DELETE` on the table. This protects aga
 
 ## Migrations
 
-Core migration SQL lives in `packages/core/migrations/`. The committed `0000_core_baseline` migration is intentionally empty and remains byte-for-byte pinned as the v0.1.0 baseline. v0.2.0 appends `0001_supreme_blazing_skull.sql` before the users/auth migrations; it creates `core_audit_events`, its indexes, outcome constraint, and append-only triggers. M6 modules own their SQL in `packages/module-users/migrations/` and `packages/module-auth/migrations/`; M8 modules own `catalog_items`, `commerce_products`, `inventory_items`, and the three `orders_*` tables in their respective package folders.
+Core migration SQL lives in `packages/core/migrations/`. The committed `0000_core_baseline` migration is intentionally empty and remains byte-for-byte pinned as the v0.1.0 baseline. v0.2.0 appends `0001_supreme_blazing_skull.sql` before the users/auth migrations; it creates `core_audit_events`, its indexes, outcome constraint, and append-only triggers. v0.3.0 appends `0002_public_whiplash.sql` for the `core_jobs` table. M6 modules own their SQL in `packages/module-users/migrations/` and `packages/module-auth/migrations/`; M8 modules own `catalog_items`, `commerce_products`, `inventory_items`, and the three `orders_*` tables; M14 adds `notifications_notifications` plus the `payments_payment_intents` and `payments_webhook_events` tables in their respective package folders. All v0.3.0 additions are additive.
 
 Generate a reviewed SQL migration:
 
@@ -121,6 +121,8 @@ pnpm db:generate:catalog --custom --name=add_catalog_index
 pnpm db:generate:products --custom --name=add_product_field
 pnpm db:generate:inventory --custom --name=add_inventory_index
 pnpm db:generate:orders --custom --name=add_order_index
+pnpm db:generate:notifications --custom --name=add_notification_index
+pnpm db:generate:payments --custom --name=add_payment_index
 ```
 
 Apply migrations explicitly:
@@ -131,11 +133,11 @@ pnpm db:migrate
 pnpm skeleton db migrate
 ```
 
-`pnpm db:migrate` loads the same validated configuration as the application, initializes the shared database, applies core/users/auth, catalog, products, inventory, then orders migrations in dependency order, and closes the pool. `runM8Migrations(database)` from `@skeletonstructure/app-composition` is the programmatic equivalent; `runApplicationMigrations()` now supplies the shared config/database/close sequence for CLI scripts, and `runAuthUsersMigrations(database)` covers only the M6 subset. Production must not auto-migrate on startup; migration remains an explicit operator action.
+`pnpm db:migrate` loads the same validated configuration as the application, initializes the shared database, applies core/users/auth, catalog, products, inventory, orders, notifications, then payments migrations in dependency order, and closes the pool. `runM8Migrations(database)` from `@skeletonstructure/app-composition` is the programmatic equivalent; `runApplicationMigrations()` now supplies the shared config/database/close sequence for CLI scripts, and `runAuthUsersMigrations(database)` covers only the M6 subset. Production must not auto-migrate on startup; migration remains an explicit operator action.
 
 The M9a demonstration adds one app-local migration under `apps/demo-ecommerce/modules/cart/migrations/`. `pnpm demo:ecommerce:migrate` applies the shared M1–M8 migrations first, then `demo_ecommerce_carts` and `demo_ecommerce_cart_items`. The cart-item foreign key to shared `catalog_items` is written manually in the reviewed SQL so Drizzle Kit does not redeclare a table owned by `module-catalog`. Shared migration artifacts are unchanged.
 
-The runner obtains a dedicated client from the shared pool, takes a PostgreSQL advisory lock, applies migrations on that same client, then releases the lock and client. Concurrent migration processes cannot race within one folder. Drizzle's internal `drizzle.__drizzle_migrations` table is created by the baseline workflow; the appended M11 core migration creates the only new shared table.
+The runner obtains a dedicated client from the shared pool, takes a PostgreSQL advisory lock, applies migrations on that same client, then releases the lock and client. Concurrent migration processes cannot race within one folder. Drizzle's internal `drizzle.__drizzle_migrations` table is created by the baseline workflow. Later migrations add only additive tables (`core_audit_events`, `core_jobs`, notifications, and payments); no pinned `v0.1.0` migration is rewritten.
 
 Drizzle keeps one shared history and compares a migration's journal timestamp only with the single latest applied row. To keep real upgrade paths safe, `database.migrate()` reconciles the journal with the recorded SHA-256 hashes after Drizzle runs: any expected migration that was skipped because a later migration was already applied is applied in journal order and recorded with a newer timestamp. This is what makes a `v0.1.0` database upgrade correctly, because the core `0001` audit migration was inserted before the module migrations that `v0.1.0` already applied. If expected migrations still remain unapplied after reconciliation, the call fails with `DATABASE_MIGRATION_FAILED` instead of reporting an up-to-date database. Reconciliation runs only inside the explicit operator migration command; startup still never migrates.
 
@@ -170,7 +172,8 @@ Ordinary unit tests use injected fake pools and migrators and do not require Pos
 - M9a fresh/repeated migration and seed runs, cart authz and ownership, checkout failure consistency, successful clearing, and idempotent replay.
 - migration preflight failure before applying migrations and success afterward, plus safe reason handling when migration state cannot be read;
 - a real `v0.1.0 → v0.2.0` upgrade: the pinned baseline is rebuilt, data is seeded, the skipped core audit migration is reconciled, migration readiness flips from `MIGRATIONS_PENDING` to ready, and the upgraded schema is exercised through the demo app and audit sink.
-- a real PostgreSQL 16 backup/restore flow: custom-format dump, SHA-256 manifest, archive listing, restore into a separate empty database, representative data and foreign-key checks, and rejection of corrupt, missing, mismatched, non-empty-target, unsafe-target, and client/server-mismatch cases.
+- a real PostgreSQL 16 backup/restore flow: custom-format dump, SHA-256 manifest, archive listing, restore into a separate empty database, representative data and foreign-key checks, and rejection of corrupt, missing, mismatched, non-empty-target, unsafe-target, and client/server-mismatch cases;
+- M14 jobs, notifications, and payments tables, including lease/retry recovery, principal-scoped notification access, and owner-scoped payment intents with verified webhook transitions.
 
 Run only that test with:
 
