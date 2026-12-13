@@ -199,8 +199,8 @@ importers:
         specifier: ^11.3.0
         version: 11.3.0
       '@fastify/swagger':
-        specifier: ^9.9.5
-        version: 9.9.5
+        specifier: ^9.10.0
+        version: 9.10.0
       '@node-rs/argon2':
         specifier: ^2.2.2
         version: 2.2.2
@@ -897,8 +897,8 @@ packages:
   '@fastify/rate-limit@11.3.0':
     resolution: {integrity: sha512-n+gmOdTRReRA+UGI/cPAvG4bW4FCDLofInXNkTX42/rkMPy/8ii8LsLWHUU1KC+jJRdBtOD9Zs+Js8168eS/4A==}
 
-  '@fastify/swagger@9.9.5':
-    resolution: {integrity: sha512-2X/MXoTv3Jhxegju9DwjOTKcDT86q0SDPIuuZDx9DHfRsHzpVfxVIXzP73X+qcEA1j7N+k7Cm95h9esGy/oBgA==}
+  '@fastify/swagger@9.10.0':
+    resolution: {integrity: sha512-29BHpYYAApaxRmdi/yFFmVNihO//RpNl2OkJmkAKsThioo/j4E110DwWDCzje75NlHS/n0YsbnJt7boJfJG4dA==}
 
   '@grpc/grpc-js@1.14.7':
     resolution: {integrity: sha512-W4W/fcBMGRVtG6dW2c7cw2mnpS3hvbBd+oQXjh2iYFTZDk1JJmcNqkM5KSaPubQpamlUUurrlb7G1s9NJeERmQ==}
@@ -2643,7 +2643,7 @@ snapshots:
       ip-address: 10.7.6
       toad-cache: 3.7.4
 
-  '@fastify/swagger@9.9.5':
+  '@fastify/swagger@9.10.0':
     dependencies:
       fastify-plugin: 6.0.1
       json-schema-resolver: 3.0.0
