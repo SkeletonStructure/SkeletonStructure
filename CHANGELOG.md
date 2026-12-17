@@ -7,6 +7,7 @@ All notable changes are recorded here. The format is based on Keep a Changelog a
 ### Fixed
 
 - Notification cursor pagination now advances in the same direction as ascending list ordering, so subsequent pages no longer repeat earlier notifications or omit later ones.
+- Order creation rejects quantities, resolved unit amounts, line totals, and computed order totals outside PostgreSQL's signed 32-bit integer range with `400 VALIDATION_ERROR` before persistence, instead of exposing a database overflow as `500 INTERNAL`.
 
 ### Security
 

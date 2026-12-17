@@ -32,6 +32,7 @@ type OrderExecutor = Database['db'] | DatabaseTransaction;
 
 const CURRENCY_PATTERN = /^[A-Z]{3}$/;
 const IDEMPOTENCY_KEY_PATTERN = /^[A-Za-z0-9._:-]{1,200}$/;
+const MAX_STORED_INTEGER = 2_147_483_647;
 
 interface Canonicalizable {
   readonly [key: string]: unknown;
@@ -96,8 +97,13 @@ function validateInput(input: CreateOrderInput, hasResolver: boolean): void {
     if (typeof line.itemId !== 'string' || line.itemId.length === 0 || line.itemId.length > 200) {
       details.push({ path: `${prefix}.itemId`, message: 'Item ID is required.' });
     }
-    if (!Number.isInteger(line.quantity) || line.quantity < 1) {
+    if (!Number.isSafeInteger(line.quantity) || line.quantity < 1) {
       details.push({ path: `${prefix}.quantity`, message: 'Quantity must be a positive integer.' });
+    } else if (line.quantity > MAX_STORED_INTEGER) {
+      details.push({
+        path: `${prefix}.quantity`,
+        message: 'Quantity exceeds the supported range.',
+      });
     }
     if (hasResolver) {
       if (line.unitAmount !== undefined || line.currency !== undefined) {
@@ -107,10 +113,15 @@ function validateInput(input: CreateOrderInput, hasResolver: boolean): void {
         });
       }
     } else {
-      if (!Number.isInteger(line.unitAmount) || (line.unitAmount ?? -1) < 0) {
+      if (!Number.isSafeInteger(line.unitAmount) || (line.unitAmount ?? -1) < 0) {
         details.push({
           path: `${prefix}.unitAmount`,
           message: 'Unit amount is required when no price resolver is enabled.',
+        });
+      } else if (line.unitAmount > MAX_STORED_INTEGER) {
+        details.push({
+          path: `${prefix}.unitAmount`,
+          message: 'Unit amount exceeds the supported range.',
         });
       }
       if (typeof line.currency !== 'string' || !CURRENCY_PATTERN.test(line.currency)) {
@@ -123,6 +134,50 @@ function validateInput(input: CreateOrderInput, hasResolver: boolean): void {
   });
 
   if (details.length > 0) throw validationError(details);
+}
+
+function calculateTotalAmount(
+  snapshots: readonly ItemSnapshot[],
+  items: readonly CreateOrderLineInput[],
+): number {
+  const details: { path: string; message: string }[] = [];
+  const maximum = BigInt(MAX_STORED_INTEGER);
+  let total = 0n;
+
+  snapshots.forEach((snapshot, index) => {
+    const quantity = items[index]?.quantity ?? 0;
+    const prefix = `body.items.${index}`;
+    if (
+      !Number.isSafeInteger(snapshot.unitAmount) ||
+      snapshot.unitAmount < 0 ||
+      snapshot.unitAmount > MAX_STORED_INTEGER
+    ) {
+      details.push({
+        path: `${prefix}.unitAmount`,
+        message: 'Resolved unit amount is outside the supported range.',
+      });
+      return;
+    }
+    if (!Number.isSafeInteger(quantity) || quantity < 1 || quantity > MAX_STORED_INTEGER) {
+      details.push({
+        path: `${prefix}.quantity`,
+        message: 'Quantity is outside the supported range.',
+      });
+      return;
+    }
+    const lineTotal = BigInt(snapshot.unitAmount) * BigInt(quantity);
+    if (lineTotal > maximum) {
+      details.push({ path: prefix, message: 'Line total exceeds the supported range.' });
+      return;
+    }
+    total += lineTotal;
+  });
+
+  if (details.length === 0 && total > maximum) {
+    details.push({ path: 'body.items', message: 'Order total exceeds the supported range.' });
+  }
+  if (details.length > 0) throw validationError(details);
+  return Number(total);
 }
 
 function toDetails(value: unknown): Record<string, unknown> {
@@ -284,6 +339,7 @@ export function createOrdersService(options: CreateOrdersServiceOptions): Orders
 
         const snapshots = await resolveSnapshots(input);
         const currency = assertSingleCurrency(snapshots);
+        const totalAmount = calculateTotalAmount(snapshots, input.items);
         if (options.inventory !== undefined) {
           await options.inventory.tryReserve(
             input.items.map((item) => ({ itemId: item.itemId, quantity: item.quantity })),
@@ -293,11 +349,6 @@ export function createOrdersService(options: CreateOrdersServiceOptions): Orders
 
         const id = newPrefixedId('ord');
         const now = new Date();
-        const totalAmount = snapshots.reduce(
-          (total, snapshot, index) =>
-            total + snapshot.unitAmount * (input.items[index]?.quantity ?? 0),
-          0,
-        );
 
         await tx.insert(orders).values({
           id,
