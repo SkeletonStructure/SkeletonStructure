@@ -95,9 +95,10 @@ surface.
 - Jobs are at-least-once, not exactly-once. A handler may run again after a
   crash or lease expiry and must tolerate duplicate execution.
 - The local storage adapter publishes data and metadata with two renames, so a
-  crash can leave one file without the other; reads fail closed as unreadable
-  rather than returning partial content. It is a single-host adapter, not a
-  distributed object store.
+  crash can leave one file without the other or pair new body bytes with old
+  metadata; reads fail closed as unreadable rather than returning partial or
+  mismatched content. `get()` verifies body size and ETag before returning. It
+  is a single-host adapter, not a distributed object store.
 - The HTTP email relay accepts only an explicit endpoint and static headers;
   applications still own provider credentials, retries, bounce handling,
   deliverability, and compliance.

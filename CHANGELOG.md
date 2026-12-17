@@ -9,6 +9,7 @@ All notable changes are recorded here. The format is based on Keep a Changelog a
 - Notification cursor pagination now advances in the same direction as ascending list ordering, so subsequent pages no longer repeat earlier notifications or omit later ones.
 - Order creation rejects quantities, resolved unit amounts, line totals, and computed order totals outside PostgreSQL's signed 32-bit integer range with `400 VALIDATION_ERROR` before persistence, instead of exposing a database overflow as `500 INTERNAL`.
 - M8 composition now binds `orders` to the public API of the `price-resolver@1` provider selected in the activation report, so an application-owned provider passed through `additionalModules` is used instead of the built-in products resolver.
+- Local object storage `get()` now verifies body size and SHA-256 ETag against published metadata and fails closed with `STORAGE_UNAVAILABLE` if an interrupted overwrite leaves mismatched bytes and metadata.
 
 ### Security
 
