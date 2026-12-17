@@ -1,7 +1,9 @@
 import { createServer } from '@skeletonstructure/core/api';
 import type { AppConfig } from '@skeletonstructure/core/config';
 import { type Database, initializeDatabase } from '@skeletonstructure/core/database';
+import type { ModuleDefinition } from '@skeletonstructure/core/modules';
 import { createInMemoryEmailProvider } from '@skeletonstructure/module-auth';
+import { PRICE_RESOLVER_PORT, type PriceResolverPort } from '@skeletonstructure/module-catalog';
 import { orders } from '@skeletonstructure/module-orders';
 import { rolePermissions } from '@skeletonstructure/module-users';
 import { PostgreSqlContainer, type StartedPostgreSqlContainer } from '@testcontainers/postgresql';
@@ -39,6 +41,31 @@ interface OrderData {
 
 type TestApp = Awaited<ReturnType<typeof createServer>>;
 
+let customResolverSnapshotCalls = 0;
+
+const customResolverModule: ModuleDefinition = {
+  id: 'custom-pricing',
+  version: 1,
+  stability: 'experimental',
+  provides: [PRICE_RESOLVER_PORT],
+  register: () => undefined,
+  publicApi: {
+    resolve: async () => ({ amount: 250, currency: 'USD' }),
+    snapshot: async (itemId) => {
+      customResolverSnapshotCalls += 1;
+      return {
+        itemId,
+        name: 'Custom Priced Item',
+        unitAmount: 250,
+        currency: 'USD',
+        extensionKind: 'custom-pricing',
+        detailsSchemaVersion: 1,
+        details: { source: 'custom-pricing' },
+      };
+    },
+  } satisfies PriceResolverPort,
+};
+
 function bodyOf(response: { json(): unknown }): Envelope {
   return response.json() as Envelope;
 }
@@ -66,18 +93,31 @@ let container: StartedPostgreSqlContainer | undefined;
 let appConfig: AppConfig;
 let noInventoryConfig: AppConfig;
 let noResolverConfig: AppConfig;
+let customResolverConfig: AppConfig;
+let customResolverModuleConfig: Record<string, unknown>;
 let database: Database;
 let app: TestApp;
 let noInventoryApp: TestApp;
 let noResolverApp: TestApp;
+let customResolverApp: TestApp;
 let ownerToken: string;
 let otherToken: string;
 
-async function buildApp(config: AppConfig): Promise<TestApp> {
+async function buildApp(
+  config: AppConfig,
+  options: {
+    readonly additionalModules?: readonly ModuleDefinition[];
+    readonly moduleConfig?: Record<string, unknown>;
+  } = {},
+): Promise<TestApp> {
   const composition = await createM8Composition({
     appConfig: config,
     database,
     emailProvider: createInMemoryEmailProvider(),
+    ...(options.additionalModules === undefined
+      ? {}
+      : { additionalModules: options.additionalModules }),
+    ...(options.moduleConfig === undefined ? {} : { moduleConfig: options.moduleConfig }),
   });
   return createServer({
     appConfig: config,
@@ -192,6 +232,19 @@ beforeAll(async () => {
       orders: true,
     },
   });
+  customResolverConfig = await makeM8Config(url, {
+    appName: 'M8 Custom Price Resolver',
+    enabled: {
+      auth: true,
+      users: true,
+      catalog: true,
+      orders: true,
+    },
+  });
+  customResolverModuleConfig = {
+    ...customResolverConfig.modules,
+    'custom-pricing': { enabled: true },
+  };
   database = await initializeDatabase(appConfig.database);
   await runM8Migrations(database);
 
@@ -215,6 +268,10 @@ beforeAll(async () => {
   app = await buildApp(appConfig);
   noInventoryApp = await buildApp(noInventoryConfig);
   noResolverApp = await buildApp(noResolverConfig);
+  customResolverApp = await buildApp(customResolverConfig, {
+    additionalModules: [customResolverModule],
+    moduleConfig: customResolverModuleConfig,
+  });
 }, 180_000);
 
 beforeEach(async () => {
@@ -227,6 +284,7 @@ afterAll(async () => {
   await app?.close();
   await noInventoryApp?.close();
   await noResolverApp?.close();
+  await customResolverApp?.close();
   await closeTestDatabase(database);
   await container?.stop();
 }, 60_000);
@@ -361,6 +419,36 @@ describe('orders module (Fastify + PostgreSQL integration)', () => {
     });
     expect(secondPage.statusCode).toBe(200);
     expect(ordersOf(bodyOf(secondPage))).toHaveLength(1);
+  });
+
+  it('uses an application-owned price resolver selected by composition', async () => {
+    const itemResponse = await customResolverApp.inject({
+      method: 'POST',
+      url: '/v1/catalog/items',
+      headers: bearer(ownerToken),
+      payload: { slug: 'custom-priced-item', name: 'Catalog Only Item' },
+    });
+    expect(itemResponse.statusCode).toBe(200);
+    const itemId = String(bodyOf(itemResponse).data?.id ?? '');
+
+    customResolverSnapshotCalls = 0;
+    const response = await createOrderRequest(
+      customResolverApp,
+      ownerToken,
+      itemId,
+      'custom-pricing-key',
+    );
+    expect(response.statusCode).toBe(200);
+    expect(customResolverSnapshotCalls).toBe(1);
+    expect(orderData(response)).toMatchObject({ totalAmount: 250, currency: 'USD' });
+    expect(orderData(response).items[0]).toMatchObject({
+      itemId,
+      name: 'Custom Priced Item',
+      unitAmount: 250,
+      extensionKind: 'custom-pricing',
+      detailsSchemaVersion: 1,
+      details: { source: 'custom-pricing' },
+    });
   });
 
   it('rejects a computed total that exceeds the integer storage range', async () => {
