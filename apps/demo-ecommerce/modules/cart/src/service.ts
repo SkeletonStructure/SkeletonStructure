@@ -213,11 +213,11 @@ export function createCartService(options: CreateCartServiceOptions): BoundCartS
       try {
         await clearAfterOrder(buyerRef, idempotencyKey, order.id);
         return { order, cartCleared: true };
-      } catch (error) {
+      } catch {
         // The order is already committed. Return it with an explicit cleanup
         // flag so the browser can retry the same key instead of showing a false
-        // failure or silently leaving a stale cart.
-        console.error('Cart cleanup failed after order confirmation.', error);
+        // failure or silently leaving a stale cart. The route logs a safe event
+        // with the request-scoped logger; raw exception text is never forwarded.
         return { order, cartCleared: false };
       }
     },
