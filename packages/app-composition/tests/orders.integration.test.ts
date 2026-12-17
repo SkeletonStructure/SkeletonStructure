@@ -65,9 +65,11 @@ function cookieValue(response: { headers: Record<string, unknown> }): string {
 let container: StartedPostgreSqlContainer | undefined;
 let appConfig: AppConfig;
 let noInventoryConfig: AppConfig;
+let noResolverConfig: AppConfig;
 let database: Database;
 let app: TestApp;
 let noInventoryApp: TestApp;
+let noResolverApp: TestApp;
 let ownerToken: string;
 let otherToken: string;
 
@@ -181,6 +183,15 @@ beforeAll(async () => {
       orders: true,
     },
   });
+  noResolverConfig = await makeM8Config(url, {
+    appName: 'M8 Without Price Resolver',
+    enabled: {
+      auth: true,
+      users: true,
+      catalog: true,
+      orders: true,
+    },
+  });
   database = await initializeDatabase(appConfig.database);
   await runM8Migrations(database);
 
@@ -203,6 +214,7 @@ beforeAll(async () => {
 
   app = await buildApp(appConfig);
   noInventoryApp = await buildApp(noInventoryConfig);
+  noResolverApp = await buildApp(noResolverConfig);
 }, 180_000);
 
 beforeEach(async () => {
@@ -214,6 +226,7 @@ beforeEach(async () => {
 afterAll(async () => {
   await app?.close();
   await noInventoryApp?.close();
+  await noResolverApp?.close();
   await closeTestDatabase(database);
   await container?.stop();
 }, 60_000);
@@ -348,6 +361,39 @@ describe('orders module (Fastify + PostgreSQL integration)', () => {
     });
     expect(secondPage.statusCode).toBe(200);
     expect(ordersOf(bodyOf(secondPage))).toHaveLength(1);
+  });
+
+  it('rejects a computed total that exceeds the integer storage range', async () => {
+    const itemResponse = await noResolverApp.inject({
+      method: 'POST',
+      url: '/v1/catalog/items',
+      headers: bearer(ownerToken),
+      payload: { slug: 'overflow-item', name: 'Overflow Item' },
+    });
+    expect(itemResponse.statusCode).toBe(200);
+    const itemId = String(bodyOf(itemResponse).data?.id ?? '');
+
+    const overflow = await noResolverApp.inject({
+      method: 'POST',
+      url: '/v1/orders',
+      headers: { ...bearer(ownerToken), 'idempotency-key': 'overflow-key' },
+      payload: {
+        items: [{ itemId, quantity: 2, unitAmount: 2_147_483_647, currency: 'USD' }],
+      },
+    });
+    expect(overflow.statusCode).toBe(400);
+    expect(bodyOf(overflow).error).toMatchObject({ code: 'VALIDATION_ERROR' });
+
+    const validRetry = await noResolverApp.inject({
+      method: 'POST',
+      url: '/v1/orders',
+      headers: { ...bearer(ownerToken), 'idempotency-key': 'overflow-key' },
+      payload: {
+        items: [{ itemId, quantity: 1, unitAmount: 10, currency: 'USD' }],
+      },
+    });
+    expect(validRetry.statusCode).toBe(200);
+    expect(orderData(validRetry).totalAmount).toBe(10);
   });
 
   it('enforces user-only buyers at the database boundary', async () => {
