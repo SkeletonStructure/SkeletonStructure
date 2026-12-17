@@ -27,10 +27,13 @@ function assertOptionalIdempotencyKey(value: string | undefined): void {
 }
 
 function serializePayload(payload: unknown): string {
-  let serialized: string;
+  let serialized: string | undefined;
   try {
     serialized = JSON.stringify(payload ?? null);
   } catch {
+    throw new JobError('JOB_INVALID_INPUT', 'payload must be JSON serializable.');
+  }
+  if (typeof serialized !== 'string') {
     throw new JobError('JOB_INVALID_INPUT', 'payload must be JSON serializable.');
   }
   if (Buffer.byteLength(serialized, 'utf8') > MAX_PAYLOAD_BYTES) {

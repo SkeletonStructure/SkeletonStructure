@@ -12,6 +12,7 @@ All notable changes are recorded here. The format is based on Keep a Changelog a
 - Local object storage `get()` now verifies body size and SHA-256 ETag against published metadata and fails closed with `STORAGE_UNAVAILABLE` if an interrupted overwrite leaves mismatched bytes and metadata.
 - Inventory `set()` now returns the persisted row after its upsert, so updating stock preserves the existing reservation count in the response instead of reporting zero.
 - Demo cart checkout cleanup failures now emit a redacted `cart.cleanup_failed` event through the request-scoped logger with the order ID and request ID, instead of forwarding raw exception text and SQL to `console.error`.
+- Job enqueue now rejects top-level functions and symbols with `JobError('JOB_INVALID_INPUT')` instead of leaking a native `TypeError` from `Buffer.byteLength`.
 
 ### Security
 

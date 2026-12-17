@@ -112,10 +112,11 @@ surface.
 
 ## Verification
 
-Unit tests cover job retry/terminal behavior, worker stop draining, email
-adapters and relay validation, and storage key/metadata/size handling. A real
-PostgreSQL integration test covers leases, retries, idempotency, expired-lease
-recovery, and completion. Notifications have unit and PostgreSQL integration
+Unit tests cover job retry/terminal behavior, invalid enqueue inputs including
+top-level non-JSON payloads, worker stop draining, email adapters and relay
+validation, and storage key/metadata/size handling. A real PostgreSQL
+integration test covers leases, retries, idempotency, expired-lease recovery,
+and completion. Notifications have unit and PostgreSQL integration
 tests for ownership, dedupe, pagination, and response shapes. Runtime startup
 covers worker start/stop ordering. Audit tests cover accepted namespaced
 actions and rejection of malformed or unknown actions. OpenAPI and SDK drift
