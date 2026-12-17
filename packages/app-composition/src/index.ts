@@ -24,6 +24,7 @@ import {
   createCatalogModule,
   createCatalogService,
   PRICE_RESOLVER_PORT,
+  type PriceResolverPort,
   runCatalogMigrations,
 } from '@skeletonstructure/module-catalog';
 import {
@@ -246,6 +247,10 @@ export async function createM8Composition(options: M8CompositionOptions): Promis
   const priceBinding = activationReport.ports.find(
     (port) => port.id === PRICE_RESOLVER_PORT.id && port.version === PRICE_RESOLVER_PORT.version,
   );
+  const priceResolverDefinition =
+    priceBinding === undefined
+      ? undefined
+      : definitions.find((definition) => definition.id === priceBinding.provider);
   const inventoryBinding = activationReport.ports.find(
     (port) => port.id === INVENTORY_PORT.id && port.version === INVENTORY_PORT.version,
   );
@@ -263,7 +268,9 @@ export async function createM8Composition(options: M8CompositionOptions): Promis
     appConfig: options.appConfig,
     database: options.database,
     buyerContext: authModule.api,
-    ...(priceBinding === undefined ? {} : { priceResolver: productsModule.api }),
+    ...(priceResolverDefinition?.publicApi === undefined
+      ? {}
+      : { priceResolver: priceResolverDefinition.publicApi as PriceResolverPort }),
     ...(inventoryBinding === undefined ? {} : { inventory: inventoryModule.api }),
   });
 

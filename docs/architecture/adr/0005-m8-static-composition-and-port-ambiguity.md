@@ -27,4 +27,4 @@ A non-domain `@skeletonstructure/app-composition` package owns the checked-in M8
 
 ## Verification
 
-Unit tests cover one-provider success, two-provider failure with the exact code/message content, and an application-owned second provider. Integration tests start the composed server with and without inventory. `pnpm typecheck`, `pnpm lint`, `pnpm test`, and `pnpm openapi:check` verify the wiring and generated contract.
+Unit tests cover one-provider success, two-provider failure with the exact code/message content, and an application-owned second provider. Integration tests start the composed server with and without inventory and verify that an application-owned resolver selected through `additionalModules` is the API bound to orders and that its `snapshot()` is invoked. `pnpm typecheck`, `pnpm lint`, `pnpm test`, and `pnpm openapi:check` verify the wiring and generated contract.
