@@ -112,6 +112,23 @@ describe('inventory module (Fastify + PostgreSQL integration)', () => {
     expect(bodyOf(read).data).toMatchObject({ itemId: item.id, quantity: 7, reserved: 0 });
   });
 
+  it('preserves existing reservations in the set response after a stock update', async () => {
+    const item = await createCatalogItem();
+    await inventoryApi.set(item.id, 10);
+    await inventoryApi.tryReserve([{ itemId: item.id, quantity: 3 }]);
+    expect(await inventoryApi.get(item.id)).toMatchObject({ quantity: 7, reserved: 3 });
+
+    const response = await app.inject({
+      method: 'PATCH',
+      url: `/v1/inventory/items/${item.id}`,
+      headers,
+      payload: { quantity: 9 },
+    });
+    expect(response.statusCode).toBe(200);
+    expect(bodyOf(response).data).toMatchObject({ itemId: item.id, quantity: 9, reserved: 3 });
+    expect(await inventoryApi.get(item.id)).toMatchObject({ quantity: 9, reserved: 3 });
+  });
+
   it('rejects negative stock by default and enforces the catalog foreign key', async () => {
     const item = await createCatalogItem();
     const response = await app.inject({

@@ -28,7 +28,7 @@ Requires `catalog`. Provides `inventory@1` (`tryReserve` and `release`) for cons
 
 ## Behavior
 
-`tryReserve()` runs inside the caller's database transaction, checks available stock, and records reservations atomically. With `allowNegativeStock: false`, oversell is rejected. When this module is disabled, `orders` skips stock checks entirely. Automatic release is tied to cancellation flows, which are outside M8.
+`tryReserve()` runs inside the caller's database transaction, checks available stock, and records reservations atomically. With `allowNegativeStock: false`, oversell is rejected. `set()` returns the persisted row, so updating stock preserves the existing reservation count in the response. When this module is disabled, `orders` skips stock checks entirely. Automatic release is tied to cancellation flows, which are outside M8.
 
 ## Migrations
 
