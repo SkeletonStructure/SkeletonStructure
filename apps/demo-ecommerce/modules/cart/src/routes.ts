@@ -163,8 +163,16 @@ export function createCartRoutes(options: CreateCartRoutesOptions): readonly Api
         ...successEnvelopeSchema(checkoutDataSchema),
         headers: checkoutHeadersSchema,
       },
-      handler: async (request) =>
-        options.service.checkout(await buyerRef(request), idempotencyKey(request)),
+      handler: async (request) => {
+        const result = await options.service.checkout(
+          await buyerRef(request),
+          idempotencyKey(request),
+        );
+        if (!result.cartCleared) {
+          request.logger.error('cart.cleanup_failed', { orderId: result.order.id });
+        }
+        return result;
+      },
     },
   ];
 }

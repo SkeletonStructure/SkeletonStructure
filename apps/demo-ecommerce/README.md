@@ -99,7 +99,7 @@ Checkout result is explicit:
 
 - If `orders.create()` fails (for example, insufficient inventory), the HTTP request fails and the cart is unchanged.
 - If order creation succeeds, the cart is cleared in a transaction and `cartCleared` is `true`.
-- If order persistence succeeds but cart cleanup fails, the API still returns the confirmed order with `cartCleared: false`. The browser keeps the same idempotency key and offers **Retry checkout**; the shared orders module returns the original order and cleanup is retried.
+- If order persistence succeeds but cart cleanup fails, the API still returns the confirmed order with `cartCleared: false`. The event is logged as `cart.cleanup_failed` with the request ID and order ID through the request-scoped logger; raw exception text and SQL are not logged. The browser keeps the same idempotency key and offers **Retry checkout**; the shared orders module returns the original order and cleanup is retried.
 - If the response is lost after a successful cleanup, retrying the same key on the empty cart returns the original stored order.
 
 Reserved inventory remains reserved after confirmation, matching M8's limitation. Cancellation, refunds, and stock release are not implemented in M9a.

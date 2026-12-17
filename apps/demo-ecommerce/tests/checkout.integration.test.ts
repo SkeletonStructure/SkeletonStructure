@@ -6,11 +6,12 @@ import {
   getDatabase,
   initializeDatabase,
 } from '@skeletonstructure/core/database';
+import { createLogger } from '@skeletonstructure/core/logging';
 import { catalogItems } from '@skeletonstructure/module-catalog';
 import { PostgreSqlContainer, type StartedPostgreSqlContainer } from '@testcontainers/postgresql';
 import { eq, sql } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   createDemoEcommerceComposition,
@@ -39,8 +40,12 @@ function envelope<T>(body: unknown): Envelope<T> {
   return body as Envelope<T>;
 }
 
-async function login(email: string, password: string): Promise<Session> {
-  const response = await app.inject({
+async function login(
+  email: string,
+  password: string,
+  target: FastifyInstance = app,
+): Promise<Session> {
+  const response = await target.inject({
     method: 'POST',
     url: '/v1/auth/login',
     payload: { email, password },
@@ -273,6 +278,98 @@ describe('e-commerce demo integration', () => {
 
     const emptyCart = await app.inject({ method: 'GET', url: '/v1/cart', headers });
     expect(envelope<{ items: readonly unknown[] }>(emptyCart.json()).data.items).toHaveLength(0);
+  });
+
+  it('logs cleanup failures as a safe request-scoped event without raw exception text', async () => {
+    const marker = 'database diagnostic contains audit-secret-value';
+    const config = await loadConfig({
+      cwd: new URL('..', import.meta.url).pathname,
+      envFiles: false,
+      environment: { DATABASE_URL: container.getConnectionUri(), NODE_ENV: 'test' },
+    });
+    const composition = await createDemoEcommerceComposition({ appConfig: config, database });
+    const logLines: string[] = [];
+    const logger = createLogger({
+      level: 'error',
+      format: 'json',
+      redact: [],
+      sink: (line) => {
+        logLines.push(line);
+      },
+    });
+    const safeApp = await createServer({
+      appConfig: config,
+      database,
+      activationReport: composition.activationReport,
+      routeHandlers: composition.routeHandlers,
+      authenticator: composition.authenticator,
+      csrfGuard: composition.csrfGuard,
+      logger,
+    });
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    try {
+      const credentials = demoCredentials();
+      const session = await login(credentials.email, credentials.password, safeApp);
+      const headers = { cookie: session.cookie, 'x-csrf-token': session.csrfToken };
+      const coffeeId = await itemIdFor('demo-coffee');
+      const added = await safeApp.inject({
+        method: 'PUT',
+        url: `/v1/cart/items/${coffeeId}`,
+        headers,
+        payload: { quantity: 1 },
+      });
+      expect(added.statusCode).toBe(200);
+
+      await database.db.execute(sql`
+        CREATE OR REPLACE FUNCTION demo_audit_fail_cart_cleanup() RETURNS trigger AS $$
+        BEGIN
+          RAISE EXCEPTION '${sql.raw(marker)}';
+        END;
+        $$ LANGUAGE plpgsql;
+      `);
+      await database.db.execute(sql`
+        CREATE TRIGGER demo_audit_fail_cart_cleanup_trigger
+        BEFORE DELETE ON demo_ecommerce_cart_items
+        FOR EACH ROW EXECUTE FUNCTION demo_audit_fail_cart_cleanup();
+      `);
+
+      const response = await safeApp.inject({
+        method: 'POST',
+        url: '/v1/cart/checkout',
+        headers: { ...headers, 'idempotency-key': 'cleanup-log-key' },
+      });
+      expect(response.statusCode).toBe(200);
+      const body = envelope<{ order: { id: string }; cartCleared: boolean }>(response.json());
+      expect(body.data.cartCleared).toBe(false);
+      expect(await cartItemCount()).toBe(1);
+
+      expect(consoleError).not.toHaveBeenCalled();
+      const consoleText = consoleError.mock.calls.flat().map(String).join(' ');
+      expect(consoleText).not.toContain(marker);
+      expect(consoleText).not.toContain('delete from');
+
+      const events = logLines.map(
+        (line) => JSON.parse(line) as { message?: string; fields?: Record<string, unknown> },
+      );
+      expect(events).toContainEqual(
+        expect.objectContaining({
+          message: 'cart.cleanup_failed',
+          fields: expect.objectContaining({
+            orderId: body.data.order.id,
+            requestId: body.meta.requestId,
+          }),
+        }),
+      );
+      expect(JSON.stringify(events)).not.toContain(marker);
+    } finally {
+      await database.db.execute(
+        sql`DROP TRIGGER IF EXISTS demo_audit_fail_cart_cleanup_trigger ON demo_ecommerce_cart_items`,
+      );
+      await database.db.execute(sql`DROP FUNCTION IF EXISTS demo_audit_fail_cart_cleanup()`);
+      consoleError.mockRestore();
+      await safeApp.close();
+    }
   });
 
   it('isolates carts between buyers', async () => {
