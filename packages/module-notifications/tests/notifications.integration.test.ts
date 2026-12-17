@@ -150,6 +150,39 @@ describe('notifications module (Fastify + PostgreSQL integration)', () => {
     });
   });
 
+  it('paginates forward without repeating or omitting notifications', async () => {
+    await api.create({
+      recipientRef: 'user_1',
+      kind: 'order.confirmed',
+      title: 'T1',
+      body: 'Body',
+    });
+    await api.create({
+      recipientRef: 'user_1',
+      kind: 'order.confirmed',
+      title: 'T2',
+      body: 'Body',
+    });
+    await api.create({
+      recipientRef: 'user_1',
+      kind: 'order.confirmed',
+      title: 'T3',
+      body: 'Body',
+    });
+
+    const first = await api.list({ recipientRef: 'user_1', limit: 2 });
+    expect(first.notifications.map((n) => n.title)).toEqual(['T1', 'T2']);
+    expect(first.nextCursor).toBeTypeOf('string');
+
+    const second = await api.list({
+      recipientRef: 'user_1',
+      limit: 2,
+      ...(first.nextCursor === undefined ? {} : { cursor: first.nextCursor }),
+    });
+    expect(second.notifications.map((n) => n.title)).toEqual(['T3']);
+    expect(second.nextCursor).toBeUndefined();
+  });
+
   it('requires authentication and validates input', async () => {
     const unauthenticated = await app.inject({ method: 'GET', url: '/v1/notifications' });
     expect(unauthenticated.statusCode).toBe(401);

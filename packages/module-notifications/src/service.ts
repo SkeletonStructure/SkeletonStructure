@@ -1,6 +1,6 @@
 import { HttpError, validationError } from '@skeletonstructure/core/api';
 import type { Database } from '@skeletonstructure/core/database';
-import { and, asc, eq, isNull, lt, or } from 'drizzle-orm';
+import { and, asc, eq, gt, isNull, or } from 'drizzle-orm';
 
 import { notifications as notificationsTable } from './schema.js';
 import type {
@@ -132,8 +132,8 @@ export function createNotificationsService(
       if (cursor !== undefined) {
         const createdAt = new Date(cursor.createdAt);
         const cursorCondition = or(
-          lt(notificationsTable.createdAt, createdAt),
-          and(eq(notificationsTable.createdAt, createdAt), lt(notificationsTable.id, cursor.id)),
+          gt(notificationsTable.createdAt, createdAt),
+          and(eq(notificationsTable.createdAt, createdAt), gt(notificationsTable.id, cursor.id)),
         );
         if (cursorCondition !== undefined) conditions.push(cursorCondition);
       }
