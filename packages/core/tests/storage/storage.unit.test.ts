@@ -1,4 +1,5 @@
-import { mkdtemp, rm } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -16,6 +17,11 @@ async function temporaryRoot(): Promise<string> {
   const directory = await mkdtemp(join(tmpdir(), 'skeleton-storage-'));
   temporaryDirectories.push(directory);
   return directory;
+}
+
+async function replaceDataFile(root: string, key: string, bytes: Uint8Array): Promise<void> {
+  const stem = createHash('sha256').update(key, 'utf8').digest('hex');
+  await writeFile(join(root, `${stem}.bin`), bytes, { mode: 0o600 });
 }
 
 afterAll(async () => {
@@ -96,6 +102,20 @@ describe('local object storage', () => {
 
     expect(await second.delete('photos/a.jpg')).toBe(true);
     expect(await createLocalObjectStorage({ root }).get('photos/a.jpg')).toBeUndefined();
+  });
+
+  it('fails closed when body bytes disagree with published metadata', async () => {
+    const root = await temporaryRoot();
+    const storage = createLocalObjectStorage({ root });
+    const key = 'audit-object';
+    const original = new TextEncoder().encode('old-data');
+    await storage.put({ key, body: original, contentType: 'text/plain' });
+
+    await replaceDataFile(root, key, new TextEncoder().encode('replacement-body'));
+    await expect(storage.get(key)).rejects.toMatchObject({ code: 'STORAGE_UNAVAILABLE' });
+
+    await replaceDataFile(root, key, new TextEncoder().encode('old-datu'));
+    await expect(storage.get(key)).rejects.toMatchObject({ code: 'STORAGE_UNAVAILABLE' });
   });
 
   it('does not turn keys into filesystem paths and reports health', async () => {

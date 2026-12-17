@@ -95,6 +95,18 @@ function serializeMetadata(metadata: StorageObjectMetadata): string {
   return JSON.stringify(value);
 }
 
+function assertBodyMatchesMetadata(body: Uint8Array, metadata: StorageObjectMetadata): void {
+  if (
+    body.byteLength !== metadata.size ||
+    createHash('sha256').update(body).digest('hex') !== metadata.etag
+  ) {
+    throw new StorageError(
+      'STORAGE_UNAVAILABLE',
+      'Stored object data does not match its metadata.',
+    );
+  }
+}
+
 /** Local filesystem adapter with hash-only paths and atomic publish. */
 export function createLocalObjectStorage(options: LocalObjectStorageOptions): ObjectStorage {
   if (typeof options.root !== 'string' || options.root.trim().length === 0) {
@@ -151,13 +163,15 @@ export function createLocalObjectStorage(options: LocalObjectStorageOptions): Ob
       validateObjectKey(key);
       const metadata = await readMetadata(key);
       if (metadata === undefined) return undefined;
+      let body: Uint8Array;
       try {
-        const body = await readFile(dataPath(key));
-        return { ...metadata, body: new Uint8Array(body) };
+        body = new Uint8Array(await readFile(dataPath(key)));
       } catch (error) {
         if (isNotFound(error)) return undefined;
         throw new StorageError('STORAGE_UNAVAILABLE', 'Object storage is unavailable.');
       }
+      assertBodyMatchesMetadata(body, metadata);
+      return { ...metadata, body };
     },
     async head(key) {
       validateObjectKey(key);
