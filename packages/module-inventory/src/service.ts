@@ -81,14 +81,16 @@ export function createInventoryService(
         createdAt: now,
         updatedAt: now,
       };
-      await db
+      const [row] = await db
         .insert(inventoryItems)
         .values(values)
         .onConflictDoUpdate({
           target: inventoryItems.catalogItemId,
           set: { quantity, updatedAt: now },
-        });
-      return toInventoryItem({ ...values, reserved: 0 });
+        })
+        .returning();
+      if (row === undefined) throw new Error('Inventory upsert returned no row.');
+      return toInventoryItem(row);
     },
 
     async tryReserve(items, executor) {
