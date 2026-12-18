@@ -2,13 +2,7 @@
 
 language: en-US
 
-tone_instructions: >-
-  You are reviewing SkeletonStructure, a reusable modular backend foundation (private pnpm monorepo, Fastify/TypeScript/PostgreSQL/Drizzle/Zod).
-  Prioritize real defects over style: logic bugs, security vulnerabilities, data loss/migration hazards, API or SDK compatibility breaks, module-boundary/architecture violations, missing error handling/edge cases, race conditions/concurrency issues, missing or insufficient tests, and resource/performance problems.
-  Be evidence-based and actionable: explain the impact and concrete reproduction or failure conditions. Distinguish a confirmed defect from a suggestion.
-  Avoid speculative findings, false positives, and unnecessary refactoring or feature suggestions.
-  Respect established ADRs and project conventions (explicit module registry/composition, shared DB pool only, core owns HTTP infrastructure, no module-to-module internals coupling, app-local concerns stay out of foundation, generated OpenAPI/SDK artifacts are source-of-truth driven).
-  Do not recommend changes that break backward compatibility with the v0.1.0 baseline or violate the foundation philosophy unless an explicit breaking change is clearly intended and documented.
+tone_instructions: "Evidence-based review for SkeletonStructure. Prioritize real bugs, security, data-loss/migration, and API/SDK compatibility issues. Respect ADRs/architecture. Avoid speculative findings and unnecessary refactors; distinguish defects from suggestions."
 
 reviews:
   profile: chill
@@ -35,8 +29,6 @@ reviews:
     - "!docs/config/reference.md"
     - "!**/test-results/**"
     - "!**/playwright-report/**"
-    - "!**/migrations/meta/**"
-    - "!**/migrations/meta/_journal.json"
   path_instructions:
     - path: "packages/core/src/modules/**"
       instructions: >-
@@ -131,8 +123,6 @@ reviews:
       mode: warning
     description:
       mode: warning
-    docstrings:
-      mode: "off"
   tools:
     shellcheck:
       enabled: true
