@@ -1,0 +1,169 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+
+language: en-US
+
+tone_instructions: >-
+  You are reviewing SkeletonStructure, a reusable modular backend foundation (private pnpm monorepo, Fastify/TypeScript/PostgreSQL/Drizzle/Zod).
+  Prioritize real defects over style: logic bugs, security vulnerabilities, data loss/migration hazards, API or SDK compatibility breaks, module-boundary/architecture violations, missing error handling/edge cases, race conditions/concurrency issues, missing or insufficient tests, and resource/performance problems.
+  Be evidence-based and actionable: explain the impact and concrete reproduction or failure conditions. Distinguish a confirmed defect from a suggestion.
+  Avoid speculative findings, false positives, and unnecessary refactoring or feature suggestions.
+  Respect established ADRs and project conventions (explicit module registry/composition, shared DB pool only, core owns HTTP infrastructure, no module-to-module internals coupling, app-local concerns stay out of foundation, generated OpenAPI/SDK artifacts are source-of-truth driven).
+  Do not recommend changes that break backward compatibility with the v0.1.0 baseline or violate the foundation philosophy unless an explicit breaking change is clearly intended and documented.
+
+reviews:
+  profile: chill
+  high_level_summary: true
+  review_status: true
+  collapse_walkthrough: false
+  changed_files_summary: true
+  sequence_diagrams: false
+  estimate_code_review_effort: false
+  assess_linked_issues: false
+  related_issues: false
+  related_prs: false
+  suggested_labels: false
+  suggested_reviewers: false
+  poem: false
+  path_filters:
+    - "!**/dist/**"
+    - "!**/node_modules/**"
+    - "!pnpm-lock.yaml"
+    - "!**/*.tsbuildinfo"
+    - "!openapi/openapi.json"
+    - "!apps/demo-ecommerce/openapi/demo-openapi.json"
+    - "!apps/demo-ecommerce/src/web/demo-client.generated.ts"
+    - "!docs/config/reference.md"
+    - "!**/test-results/**"
+    - "!**/playwright-report/**"
+    - "!**/migrations/meta/**"
+    - "!**/migrations/meta/_journal.json"
+  path_instructions:
+    - path: "packages/core/src/modules/**"
+      instructions: >-
+        Treat the module registry/composition as a security and stability boundary. Flag violations of explicit static composition, dependency/port validation, activation ordering, permission/route registration invariants, or leakage of secrets/internal objects through context or reports. Check for fail-closed behavior and backward-compatible error codes/shapes.
+    - path: "packages/core/src/api/**"
+      instructions: >-
+        Core owns HTTP infrastructure only. Flag auth/CSRF/rate-limit ordering regressions, missing permission checks, unsafe error/detail leakage, request-id/log correlation gaps, CORS/origin handling mistakes, health/readiness semantics changes, and route/schema contract drift. Ensure public behavior stays under /v1 and internal routes are not exposed.
+    - path: "packages/core/src/database/**"
+      instructions: >-
+        Enforce the single shared PostgreSQL pool/Drizzle boundary. Flag module-owned pools/connections, transaction misuse, missing fail-closed initialization/health behavior, migration-runner safety issues (ordering, hash reconciliation, locking, idempotency), and any destructive or non-backward-compatible migration behavior.
+    - path: "packages/core/src/security/**"
+      instructions: >-
+        Review for real security issues: token generation/entropy, hashing/comparison correctness, timing-safe comparisons, CSRF/session/password-reset invariants, secret handling, and redaction gaps. Do not suggest weakening defaults; prefer fail-closed behavior.
+    - path: "packages/core/src/config/**"
+      instructions: >-
+        Configuration is a contract. Flag breaking schema/default changes, unsafe env handling, secret exposure in logs/errors/redacted output, missing validation, and precedence regressions (env/.env/.env.local/config/defaults). Require backward-compatible behavior and clear migration impact for config changes.
+    - path: "packages/core/src/jobs/**"
+      instructions: >-
+        Jobs are at-least-once and must be safe under retries/concurrency. Flag missing idempotency/lease safeguards, race conditions (claim/complete/fail/recover), unsafe payload validation, lost updates, duplicate execution hazards, and resource leaks in worker/startup/shutdown paths.
+    - path: "packages/core/src/email/**"
+      instructions: >-
+        Email adapters must not leak secrets, tokens, or message bodies. Flag unsafe URL/header handling, missing timeouts/validation, logging of sensitive content, and compatibility issues in the provider contract.
+    - path: "packages/core/src/storage/**"
+      instructions: >-
+        Storage is security-sensitive. Flag path traversal/key validation issues, unsafe file permissions or atomic-write races, metadata/content integrity mismatches, missing size/content-type validation, and cross-platform path handling bugs. No shared upload/download HTTP surface belongs in core.
+    - path: "packages/core/src/logging/**"
+      instructions: >-
+        Logs must be structured, bounded, and secret-safe. Flag redaction bypasses, logging of request bodies/headers/raw URLs/credentials/tokens, unstable event names that break operational use, and error-handling paths that can crash on broken sinks.
+    - path: "packages/core/src/lifecycle/**"
+      instructions: >-
+        Lifecycle/shutdown must be deterministic and bounded. Flag readiness/drain races, non-idempotent shutdown, signal-handling hazards, resource-close leaks, and timeout behavior that can hang exit or hide failures.
+    - path: "packages/module-*/src/**"
+      instructions: >-
+        Modules must follow the module contract and stay within boundaries: no imports from other modules' internals, no direct DB pool creation, no core coupling to concrete module behavior, and no app-specific/demo logic in shared modules. Check permission declarations, route schemas, input validation, ownership/authorization, idempotency, transaction safety, and that public APIs match declared ports/contracts.
+    - path: "packages/module-auth/**"
+      instructions: >-
+        Auth is security-critical. Flag session fixation/rotation issues, CSRF bypasses, cookie/token handling mistakes, password/reset timing or enumeration leaks, missing revocation/expiry checks, audit gaps on security-relevant actions, and broken ownership/authorization boundaries.
+    - path: "packages/module-users/**"
+      instructions: >-
+        Users module handles identity/roles/permissions. Flag privilege-escalation paths, unsafe role/permission mutations, missing authorization/ownership checks, PII or secret leakage, and schema/transaction issues.
+    - path: "packages/module-orders/**"
+      instructions: >-
+        Orders must preserve server-authoritative pricing, immutable snapshots, idempotency, and transaction integrity. Flag race conditions on idempotency/stock/payment-related state, client-controlled price/amount acceptance, snapshot mutation, and missing ownership checks.
+    - path: "packages/module-payments/**"
+      instructions: >-
+        Payments are security- and correctness-critical. Flag webhook signature/timestamp/replay verification gaps, unsafe raw-body assumptions, idempotency/race issues, provider-state trust problems, missing ownership checks, amount/currency validation errors, and any refund/order-mutation behavior outside the declared scope.
+    - path: "packages/module-notifications/**"
+      instructions: >-
+        Notifications are principal-scoped. Flag cross-user data leaks, missing authorization/ownership filters, pagination/cursor correctness issues, unsafe dedupe behavior, and writes that bypass trusted service boundaries.
+    - path: "packages/module-inventory/**"
+      instructions: >-
+        Inventory changes must be concurrency-safe. Flag race conditions, lost updates, non-atomic reservation/stock mutations, missing transaction boundaries, and negative/overflow quantity handling.
+    - path: "packages/app-composition/src/**"
+      instructions: >-
+        Composition is the explicit wiring point. Flag ambiguous port selection, missing fail-closed startup checks, hidden module registration, dependency-order mistakes, and changes that couple core/shared code to app-specific modules.
+    - path: "packages/sdk/src/**"
+      instructions: >-
+        SDK is a thin browser-safe public client. Flag breaking type/API changes, unsafe auth/token handling, incorrect error mapping, non-portable browser assumptions, and divergence from the generated OpenAPI contract. Do not suggest server-side or Node-only dependencies.
+    - path: "packages/backup/src/**"
+      instructions: >-
+        Backup/restore is operator-sensitive. Flag command injection, path traversal, unsafe shell/argument handling, credential leakage in logs/errors, missing fail-closed validation, overwrite/partial-restore hazards, and missing verification/compatibility checks. Keep it operator-only (no runtime/app integration).
+    - path: "scripts/**"
+      instructions: >-
+        Scripts are operational entry points. Flag unsafe shell/child-process usage, missing exit-code handling, secret leakage, destructive defaults, and behavior that diverges from documented migration/artifact workflows. Prefer explicit, fail-closed behavior.
+    - path: "packages/*/migrations/*.sql"
+      instructions: >-
+        Migrations are immutable compatibility artifacts. Flag destructive DDL/data loss (DROP/TRUNCATE/ALTER ... DROP/TYPE changes) without an explicitly approved rollout, missing idempotency/locking expectations, unsafe constraints/defaults/backfills, and edits to already-released baseline migrations. Prefer additive, backward-compatible migrations and note required application/rollout sequencing.
+    - path: "openapi/**"
+      instructions: >-
+        OpenAPI is a public contract artifact. Flag breaking path/method/schema/response changes, removed required fields, renamed operations, or drift that is not backed by an intentional versioned decision and regenerated artifacts.
+    - path: "apps/demo-ecommerce/**"
+      instructions: >-
+        The e-commerce demo is an application, not foundation core. Flag accidental coupling that pushes demo-specific behavior into shared packages, contract drift in demo-local routes/artifacts, and missing tests for demo-only flows. Do not suggest moving demo-only cart/payment/UI concerns into shared modules unless explicitly requested.
+    - path: "templates/**"
+      instructions: >-
+        Templates must stay minimal, reusable starters. Flag app-specific assumptions, secrets, hidden coupling to internal monorepo-only paths, and missing migration/startup safety guidance. Keep them aligned with documented supported module/composition patterns.
+    - path: "docs/**"
+      instructions: >-
+        Documentation must reflect current implementation. Flag stale claims, missing security/migration/compatibility caveats, undocumented breaking behavior, and docs that contradict ADRs or code. Do not require docs for purely internal non-behavioral refactors.
+    - path: ".github/workflows/**"
+      instructions: >-
+        CI/workflow changes affect supply chain and release safety. Flag missing permissions minimization, unpinned third-party actions, secret exposure, unsafe pull_request_target patterns, missing test/artifact checks, and steps that silently weaken verification.
+    - path: "tests/**"
+      instructions: >-
+        Tests should prove behavior and regressions. Flag missing coverage for bugs/security/compatibility/migration paths, flaky or order-dependent tests, and tests that weaken assertions to hide failures. Prefer deterministic tests that match existing suite patterns.
+  auto_review:
+    enabled: true
+    auto_incremental_review: true
+    drafts: false
+  pre_merge_checks:
+    title:
+      mode: warning
+    description:
+      mode: warning
+    docstrings:
+      mode: "off"
+  tools:
+    shellcheck:
+      enabled: true
+    markdownlint:
+      enabled: true
+    actionlint:
+      enabled: true
+    yamllint:
+      enabled: true
+    gitleaks:
+      enabled: true
+    semgrep:
+      enabled: true
+    biome:
+      enabled: true
+    github-checks:
+      enabled: true
+      timeout_ms: 90000
+    languagetool:
+      enabled: false
+
+knowledge_base:
+  code_guidelines:
+    enabled: true
+    filePatterns:
+      - "**/AGENTS.md"
+      - "CONTRIBUTING.md"
+      - "docs/quality-assurance.md"
+      - "docs/architecture/README.md"
+      - "docs/architecture/adr/*.md"
+      - ".github/pull_request_template.md"
+
+chat:
+  auto_reply: true
