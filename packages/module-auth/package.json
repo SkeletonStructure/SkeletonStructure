@@ -12,7 +12,7 @@
     }
   },
   "dependencies": {
-    "@fastify/cookie": "^11.1.5",
+    "@fastify/cookie": "^11.1.6",
     "@skeletonstructure/core": "workspace:*",
     "@skeletonstructure/module-users": "workspace:*",
     "drizzle-orm": "^0.45.4",
