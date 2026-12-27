@@ -98,8 +98,8 @@ importers:
         specifier: ^1.66.1
         version: 1.66.1
       '@testcontainers/postgresql':
-        specifier: ^12.2.2
-        version: 12.2.2(bare-buffer@3.7.4)
+        specifier: ^12.2.3
+        version: 12.2.3(bare-buffer@3.7.4)
       drizzle-orm:
         specifier: ^0.45.4
         version: 0.45.4(@types/pg@8.23.1)(pg@8.23.1)
@@ -163,8 +163,8 @@ importers:
         version: link:../module-users
     devDependencies:
       '@testcontainers/postgresql':
-        specifier: ^12.2.2
-        version: 12.2.2(bare-buffer@3.7.4)
+        specifier: ^12.2.3
+        version: 12.2.3(bare-buffer@3.7.4)
       drizzle-orm:
         specifier: ^0.45.4
         version: 0.45.4(@types/pg@8.23.1)(pg@8.23.1)
@@ -178,8 +178,8 @@ importers:
   packages/backup:
     devDependencies:
       '@testcontainers/postgresql':
-        specifier: ^12.2.2
-        version: 12.2.2(bare-buffer@3.7.4)
+        specifier: ^12.2.3
+        version: 12.2.3(bare-buffer@3.7.4)
       testcontainers:
         specifier: ^12.2.3
         version: 12.2.3(bare-buffer@3.7.4)
@@ -221,8 +221,8 @@ importers:
         version: 4.6.7
     devDependencies:
       '@testcontainers/postgresql':
-        specifier: ^12.2.2
-        version: 12.2.2(bare-buffer@3.7.4)
+        specifier: ^12.2.3
+        version: 12.2.3(bare-buffer@3.7.4)
       '@types/pg':
         specifier: ^8.23.1
         version: 8.23.1
@@ -252,8 +252,8 @@ importers:
         version: 4.6.7
     devDependencies:
       '@testcontainers/postgresql':
-        specifier: ^12.2.2
-        version: 12.2.2(bare-buffer@3.7.4)
+        specifier: ^12.2.3
+        version: 12.2.3(bare-buffer@3.7.4)
       testcontainers:
         specifier: ^12.2.3
         version: 12.2.3(bare-buffer@3.7.4)
@@ -277,8 +277,8 @@ importers:
         version: 4.6.7
     devDependencies:
       '@testcontainers/postgresql':
-        specifier: ^12.2.2
-        version: 12.2.2(bare-buffer@3.7.4)
+        specifier: ^12.2.3
+        version: 12.2.3(bare-buffer@3.7.4)
       testcontainers:
         specifier: ^12.2.3
         version: 12.2.3(bare-buffer@3.7.4)
@@ -305,8 +305,8 @@ importers:
         version: 4.6.7
     devDependencies:
       '@testcontainers/postgresql':
-        specifier: ^12.2.2
-        version: 12.2.2(bare-buffer@3.7.4)
+        specifier: ^12.2.3
+        version: 12.2.3(bare-buffer@3.7.4)
       testcontainers:
         specifier: ^12.2.3
         version: 12.2.3(bare-buffer@3.7.4)
@@ -330,8 +330,8 @@ importers:
         version: 4.6.7
     devDependencies:
       '@testcontainers/postgresql':
-        specifier: ^12.2.2
-        version: 12.2.2(bare-buffer@3.7.4)
+        specifier: ^12.2.3
+        version: 12.2.3(bare-buffer@3.7.4)
       testcontainers:
         specifier: ^12.2.3
         version: 12.2.3(bare-buffer@3.7.4)
@@ -358,8 +358,8 @@ importers:
         version: 4.6.7
     devDependencies:
       '@testcontainers/postgresql':
-        specifier: ^12.2.2
-        version: 12.2.2(bare-buffer@3.7.4)
+        specifier: ^12.2.3
+        version: 12.2.3(bare-buffer@3.7.4)
       testcontainers:
         specifier: ^12.2.3
         version: 12.2.3(bare-buffer@3.7.4)
@@ -383,8 +383,8 @@ importers:
         version: 4.6.7
     devDependencies:
       '@testcontainers/postgresql':
-        specifier: ^12.2.2
-        version: 12.2.2(bare-buffer@3.7.4)
+        specifier: ^12.2.3
+        version: 12.2.3(bare-buffer@3.7.4)
       testcontainers:
         specifier: ^12.2.3
         version: 12.2.3(bare-buffer@3.7.4)
@@ -411,8 +411,8 @@ importers:
         version: 4.6.7
     devDependencies:
       '@testcontainers/postgresql':
-        specifier: ^12.2.2
-        version: 12.2.2(bare-buffer@3.7.4)
+        specifier: ^12.2.3
+        version: 12.2.3(bare-buffer@3.7.4)
       testcontainers:
         specifier: ^12.2.3
         version: 12.2.3(bare-buffer@3.7.4)
@@ -433,8 +433,8 @@ importers:
         version: 4.6.7
     devDependencies:
       '@testcontainers/postgresql':
-        specifier: ^12.2.2
-        version: 12.2.2(bare-buffer@3.7.4)
+        specifier: ^12.2.3
+        version: 12.2.3(bare-buffer@3.7.4)
       testcontainers:
         specifier: ^12.2.3
         version: 12.2.3(bare-buffer@3.7.4)
@@ -458,8 +458,8 @@ importers:
         version: link:../../packages/core
     devDependencies:
       '@testcontainers/postgresql':
-        specifier: ^12.2.2
-        version: 12.2.2(bare-buffer@3.7.4)
+        specifier: ^12.2.3
+        version: 12.2.3(bare-buffer@3.7.4)
       testcontainers:
         specifier: ^12.2.3
         version: 12.2.3(bare-buffer@3.7.4)
@@ -1162,8 +1162,8 @@ packages:
   '@rolldown/pluginutils@1.1.2':
     resolution: {integrity: sha512-9r1cDtD0TxNBF9lVoW3Xj29xy+K+6581w4SN++wpqCDp+PG7i6hL1iU6H3pxy0ULkApALahn4s8uvN/AsKAIWA==}
 
-  '@testcontainers/postgresql@12.2.2':
-    resolution: {integrity: sha512-ePhFeUswU6aHJ1HETznfnVKuR0KYtGkMfqE1DTltgSt21WokXFby/I+c7g/fPXSE9sfxfE+GtyoUeohejpVcSA==}
+  '@testcontainers/postgresql@12.2.3':
+    resolution: {integrity: sha512-Tv1Vu9zK5oagQ9oszzS2qrsNsdmNvPoyVWGbe95U3bqw8aM+hRW86k9nn00JOQi2dZ/BjRC4NoFW774kLLWgWg==}
 
   '@types/chai@5.2.3':
     resolution: {integrity: sha512-Mw558oeA9fFbv65/y4mHtXDs9bPnFMZAL/jxdPFUpOHHIXX91mcgEHbS5Lahr+pwZFR8A7GQleRWeI6cGFC2UA==}
@@ -2702,7 +2702,7 @@ snapshots:
 
   '@rolldown/pluginutils@1.1.2': {}
 
-  '@testcontainers/postgresql@12.2.2(bare-buffer@3.7.4)':
+  '@testcontainers/postgresql@12.2.3(bare-buffer@3.7.4)':
     dependencies:
       testcontainers: 12.2.3(bare-buffer@3.7.4)
     transitivePeerDependencies:
